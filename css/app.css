@@ -540,6 +540,46 @@ a.p-play-badge:not(.p-ep-card):focus-visible { outline: 3px solid #2a1a05; outli
 .p-hint i { width: 10px; height: 10px; border-left: 2px solid currentColor; border-top: 2px solid currentColor; rotate: 45deg; }
 .p-app.swiped .p-hint { opacity: 0; visibility: hidden; }
 .p-welcome { display: none; }
+
+/* Home announcement: the game is live on Google Play. A reserved-height glass pill,
+   so it does not shift the layout. The green/gold dot pulses unless calm mode or
+   prefers-reduced-motion is on. */
+.p-live { position: relative; display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; max-width: 100%;
+  min-height: 40px; box-sizing: border-box; margin: 0; padding: 8px 14px 8px 12px; border-radius: 999px;
+  text-decoration: none; color: #1a2e22; font-size: 13px; font-weight: 600; line-height: 1.3;
+  --glass-tint: 255,250,242; --glass-a: .9; --glass-text-shadow: none; text-shadow: none; }
+.p-welcome .p-live { margin-top: 8px; }
+.p-slide.s1 > .p-live { align-self: flex-start; z-index: 3; margin: 0 0 2px; }
+/* Phone: sit in the reserved sky under the wordmark, clear of the moon, so the
+   welcome text and night owl keep their usual place and do not shift. */
+@media (max-width: 899px) {
+  .p-slide.s1 > .p-live {
+    position: absolute;
+    left: 12px;
+    right: 104px;
+    top: calc(58px + env(safe-area-inset-top, 0px));
+    margin: 0;
+    z-index: 5;
+  }
+}
+a.p-live:focus { outline: none; }
+a.p-live:focus-visible { outline: 3px solid #2a1a05; outline-offset: 3px; }
+.p-app.night .p-live { color: #fff6d1; --glass-tint: 16,28,22; --glass-a: .9; }
+.p-app.night a.p-live:focus-visible { outline-color: #fff6d1; }
+.p-live-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #3f8a55;
+  box-shadow: 0 0 8px 2px rgba(63,138,85,.45); animation: p-live-pulse 2.2s ease-in-out infinite; }
+.p-app.night .p-live-dot { background: #F2C46B; box-shadow: 0 0 10px 3px rgba(105,186,126,.5); }
+.p-live-k { font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #1f5a31; }
+.p-app.night .p-live-k { color: #F2C46B; }
+.p-live-em { opacity: .7; }
+.p-live-msg { font-weight: 600; flex: 1 1 12rem; min-width: 12ch; }
+@keyframes p-live-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(242,196,107,.65), 0 0 8px 2px rgba(63,138,85,.4); }
+  50% { box-shadow: 0 0 0 6px rgba(242,196,107,0), 0 0 14px 4px rgba(105,186,126,.35); }
+}
+.p-app.calm .p-live-dot { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .p-live-dot { animation: none !important; } }
+
 .sc-family { background: #244334; color: #fff8e9; }
 .sc-family .verse { font: italic 24px/1.3 var(--serif); }
 .p-btn, .p-tab, .p-mode { transition: background-color .18s ease, opacity .18s ease, transform .18s ease; }
@@ -648,6 +688,12 @@ a.p-play-badge:not(.p-ep-card):focus-visible { outline: 3px solid #2a1a05; outli
   .p-chips { top: 78px; }
   .p-trust { grid-template-columns: repeat(4, 1fr); }
   .p-map { grid-template-columns: 1fr 1fr; }
+  /* Desktop /play: place the store badge in the empty right-hand cell next to journey 5,
+     left-aligned to the right-hand column of cards. Mobile layout is unchanged. */
+  .v-play .p-journeys:has(.p-stop) { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 6px 14px 24px; }
+  .v-play .p-journeys:has(.p-stop) .p-map,
+  .v-play .p-journeys:has(.p-stop) .p-stores { display: contents; }
+  .v-play .p-journeys:has(.p-stop) .p-play-badge { justify-self: start; align-self: center; }
   .p-gamehero svg { height: 360px; width: 100%; }
   .p-head .p-logo { display: none; }
 
@@ -666,6 +712,11 @@ a.p-play-badge:not(.p-ep-card):focus-visible { outline: 3px solid #2a1a05; outli
   .p-welcome { display: block; grid-column: 1 / -1; }
   .p-welcome :is(h1, h2) { margin: 4px 0; font-size: 36px; line-height: 1.15; letter-spacing: -.025em; }
   .p-welcome p { font-size: 16px; }
+  .p-welcome .p-live { margin-top: 8px; max-width: min(100%, 36rem); min-height: 36px; padding: 6px 12px 6px 10px; }
+  .v-today .p-slide.s1 > .p-live { display: none; }
+  /* The announcement adds a short row above the verse card, so the reference sits over a
+     slightly brighter band of sky through the glass. A touch more ink keeps it AA. */
+  .v-today .p-slide.s1 .ref { opacity: .75; }
   .v-today .p-sky { position: fixed; top: var(--navh); bottom: var(--minih); opacity: 1; }
   .p-app:not(.night) .p-welcome { color: #26384b; }
   .p-app:not(.night) .p-welcome .p-kicker { opacity: .9; }

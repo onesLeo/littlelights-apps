@@ -119,6 +119,13 @@ async function openApp(viewport, sw = true, versesOn = true) {
   check(!(await page.$('.p-stores .p-join, .p-stores a[href$="/join"]')), 'copy: the Play page store row is the official badge, not Join the testers');
   const statuses = await page.$$eval('#pMap .st', (s) => s.map((x) => x.textContent.trim()));
   check(statuses.length === 5 && statuses.every((x) => x === 'Play now'), 'copy: every journey row is tagged Play now');
+  const liveLinks = await page.$$eval('a.p-live', (as) => as.map((a) => ({
+    href: a.getAttribute('href'), target: a.getAttribute('target'), rel: a.getAttribute('rel'),
+    label: a.getAttribute('aria-label'),
+    text: (a.textContent || '').replace(/\s+/g, ' ').trim(),
+    dotHidden: !!(a.querySelector('.p-live-dot') && a.querySelector('.p-live-dot').getAttribute('aria-hidden') === 'true'),
+  })));
+  check(liveLinks.length === 2 && liveLinks.every((l) => l.href === playBadge && l.target === '_blank' && l.rel === 'noopener' && l.label === 'Little Light: Bible Stories is now on Google Play' && l.text.includes('LIVE') && l.text.includes('Little Light: Bible Stories is now on Google Play') && l.dotHidden), 'copy: two home live announcements (welcome + first Today slide) point at the Play listing in a new tab, with an aria-hidden live dot');
   check(!(await page.$('#pNewsEmail')) && html.includes('Weekly encouragement for families is on its way. Check back soon.'), 'copy: newsletter form is replaced by a note');
   check(html.includes('>Add Salt and Light to your home screen<'), 'copy: install button label');
   check(!(await page.$('.p-slide.s2 [data-ep], .p-slide [data-sheet="0"] + [data-ep]')), 'copy: Today devotion card has no Listen button');
@@ -175,6 +182,13 @@ async function openApp(viewport, sw = true, versesOn = true) {
     return { w: r.width, h: r.height, vis: r.height * 168 / 250 };
   });
   check(badgeBox.vis >= 28 && badgeBox.w >= 100, `copy: Play page badge meets Google's 28px minimum visible height (${badgeBox.vis.toFixed(1)}px visible, ${Math.round(badgeBox.w)}×${Math.round(badgeBox.h)} image)`);
+  const phonePlay = await page.evaluate(() => {
+    const stops = [...document.querySelectorAll('#pMap .p-stop')].map((e) => e.getBoundingClientRect());
+    const badge = document.querySelector('.p-stores .p-play-badge').getBoundingClientRect();
+    const last = stops[stops.length - 1];
+    return { n: stops.length, below: badge.top >= last.bottom - 1 };
+  });
+  check(phonePlay.n === 5 && phonePlay.below, 'copy: on a phone the Play badge stays under the journey list');
   await page.click('.p-tab[data-tab="today"]');
 
   for (const tab of ['watch', 'listen', 'read', 'verses', 'play', 'today']) {
@@ -305,6 +319,11 @@ async function openApp(viewport, sw = true, versesOn = true) {
   check(await page.$eval('.p-side', (s) => getComputedStyle(s).display !== 'none'), 'computer: side panel is shown');
   check(await page.$eval('.v-today .p-sky', (k) => !!k.querySelector('.p-orb') && !!k.querySelector('.p-clouds') && !!document.querySelector('.v-today > .p-perch #pOwl')),
     'computer: the sun and clouds fill the sky; the owl perches in the page beside the welcome');
+  const liveVis = await page.evaluate(() => {
+    const vis = (e) => !!(e && e.getClientRects().length && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden');
+    return { welcome: vis(document.querySelector('.p-welcome .p-live')), slide: vis(document.querySelector('.p-slide.s1 > .p-live')) };
+  });
+  check(liveVis.welcome && !liveVis.slide, 'computer: the live announcement is in the Today welcome, not repeated on the first slide');
   await page.screenshot({ path: 'test-results/computer-today.png' });
   await page.click('.p-tab[data-tab="verses"]');
   await page.waitForTimeout(150);
@@ -323,6 +342,21 @@ async function openApp(viewport, sw = true, versesOn = true) {
     new Promise((r) => setTimeout(() => r(false), 4000)),
   ]));
   check(sw, 'app: offline service worker is active');
+  await page.click('.p-tab[data-tab="play"]');
+  await page.waitForTimeout(150);
+  const deskPlay = await page.evaluate(() => {
+    const stops = [...document.querySelectorAll('#pMap .p-stop')].map((e) => e.getBoundingClientRect());
+    const badge = document.querySelector('.p-stores .p-play-badge').getBoundingClientRect();
+    const right = stops[1];
+    const fifth = stops[4];
+    return {
+      n: stops.length,
+      sameRow: badge.top < fifth.bottom && badge.bottom > fifth.top,
+      left: Math.abs(badge.left - right.left),
+      inRightCol: Math.abs(badge.left - right.left) < 3,
+    };
+  });
+  check(deskPlay.n === 5 && deskPlay.sameRow && deskPlay.inRightCol, `computer: the Play badge sits in the empty cell next to journey 5, left-aligned to the right-hand column (${deskPlay.left.toFixed(1)}px)`);
   check(errors.length === 0, `computer: no script errors ${errors.join(' | ')}`);
   await context.close();
 }
@@ -398,7 +432,7 @@ async function openNight(viewport, extra = {}) {
 const owlCheck = () => {
   const owl = document.querySelector('#pOwl'); const r = owl.getBoundingClientRect();
   const wide = innerWidth >= 900;
-  const blockers = [...document.querySelectorAll(wide ? '.v-today .p-stage, .v-today .p-side > *, .p-welcome h1, .p-welcome p, .p-welcome .p-kicker, .p-tabs, .p-brand' : '.s1 .verse, .s1 .p-btns, .s1 .ref, .s1 .p-kicker, .p-rings, .p-tabs')].filter((e) => e.offsetWidth);
+  const blockers = [...document.querySelectorAll(wide ? '.v-today .p-stage, .v-today .p-side > *, .p-welcome h1, .p-welcome p, .p-welcome .p-kicker, .p-welcome .p-live, .p-tabs, .p-brand' : '.s1 .verse, .s1 .p-btns, .s1 .ref, .s1 .p-kicker, .s1 > .p-live, .p-rings, .p-tabs')].filter((e) => e.offsetWidth);
   const box = (e) => { if (/^(H1|P)$/.test(e.tagName) || e.classList.contains('p-kicker')) { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); } return e.getBoundingClientRect(); };
   const hit = blockers.filter((e) => { const b = box(e); return r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top; }).map((e) => e.className || e.tagName);
   const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height * 0.6);
@@ -978,6 +1012,107 @@ for (const w of [390, 1024, 1280, 1440]) for (const theme of ['night', 'day']) {
   const d = await page.evaluate(() => ({ phoneRow: getComputedStyle(document.querySelector('.p-rwm')).display, brand: document.querySelector('.p-brand .wm').getBoundingClientRect().width }));
   check(d.phoneRow === 'none' && d.brand > 60, 'desktop: the wordmark stays in the top bar and the phone row is hidden');
   await ctx.close();
+}
+
+// ---------- home live announcement + desktop Play badge grid ----------
+{
+  const lum = (c) => { const v = c.map((n) => { n /= 255; return n <= 0.03928 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const parseRgb = (s) => (s.match(/\d+(\.\d+)?/g) || []).slice(0, 3).map(Number);
+
+  async function livePage(viewport, { theme = 'day', calm = false, reduced = false, config = 'window.LL_CONFIG = {};' } = {}) {
+    const context = await browser.newContext({
+      viewport, serviceWorkers: 'block',
+      ...(reduced ? { reducedMotion: 'reduce' } : {}),
+      colorScheme: theme === 'night' ? 'dark' : 'light',
+    });
+    await context.route('**/js/config.js', (r) => r.fulfill({ contentType: 'text/javascript', body: config }));
+    await context.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+    await context.route(/play\.google\.com/, (r) => r.abort());
+    await context.route(/supabase\.co|example\.test/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+    await context.addInitScript(({ theme, calm }) => {
+      localStorage.setItem('ll.theme', theme);
+      if (calm) localStorage.setItem('ll.calm', '1');
+    }, { theme, calm });
+    const page = await context.newPage();
+    await page.goto(base);
+    await page.waitForSelector('#app[data-ready]');
+    if (theme === 'night' && !(await page.$eval('#app', (a) => a.classList.contains('night')))) {
+      await page.click('[data-mode]');
+      await page.waitForFunction(() => document.getElementById('app').classList.contains('night'));
+    }
+    return { context, page };
+  }
+
+  // Phone shows the in-slide announcement; desktop shows the welcome one. Exactly one is visible.
+  for (const [tag, vp] of [['phone', { width: 390, height: 844 }], ['desktop', { width: 1280, height: 800 }]]) {
+    const { context, page } = await livePage(vp);
+    const vis = await page.evaluate(() => {
+      const shown = (e) => !!(e && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none');
+      const all = [...document.querySelectorAll('a.p-live')];
+      const visible = all.filter(shown);
+      return { total: all.length, n: visible.length, inWelcome: visible.some((a) => a.closest('.p-welcome')), inSlide: visible.some((a) => a.closest('.p-slide')) };
+    });
+    check(vis.total === 2 && vis.n === 1 && (tag === 'desktop' ? vis.inWelcome && !vis.inSlide : vis.inSlide && !vis.inWelcome), `${tag}: exactly one live announcement is visible (${tag === 'desktop' ? 'welcome' : 'first Today slide'})`);
+    await context.close();
+  }
+
+  // Contrast of the live pill text, day and night, phone and desktop (AA 4.5:1).
+  for (const [tag, vp, theme] of [['phone day', { width: 390, height: 844 }, 'day'], ['phone night', { width: 390, height: 844 }, 'night'], ['desktop day', { width: 1280, height: 800 }, 'day'], ['desktop night', { width: 1280, height: 800 }, 'night']]) {
+    const { context, page } = await livePage(vp, { theme });
+    const r = await page.evaluate(() => {
+      const shown = (e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none';
+      const a = [...document.querySelectorAll('a.p-live')].find(shown);
+      const cs = getComputedStyle(a);
+      const k = getComputedStyle(a.querySelector('.p-live-k'));
+      const m = getComputedStyle(a.querySelector('.p-live-msg'));
+      const tint = (cs.getPropertyValue('--glass-tint') || '255,250,242').split(',').map((n) => +n.trim());
+      const alpha = parseFloat(cs.getPropertyValue('--glass-a') || '0.9');
+      // Worst likely backdrop: bright gold (day first slide) or near-black (night).
+      const back = document.documentElement.classList.contains('night') || document.getElementById('app').classList.contains('night') ? [7, 11, 34] : [224, 168, 32];
+      const bg = tint.map((c, i) => c * alpha + back[i] * (1 - alpha));
+      return { k: k.color, m: m.color, bg, fs: parseFloat(m.fontSize) };
+    });
+    const bg = r.bg;
+    const kR = ratio(parseRgb(r.k), bg);
+    const mR = ratio(parseRgb(r.m), bg);
+    check(kR >= 4.5 && mR >= 4.5, `${tag}: live announcement text is AA (${mR.toFixed(2)}:1 body, ${kR.toFixed(2)}:1 LIVE)`);
+    await context.close();
+  }
+
+  // Calm mode and prefers-reduced-motion keep the live dot still.
+  {
+    const { context, page } = await livePage({ width: 390, height: 844 }, { calm: true });
+    const anim = await page.$eval('.p-slide.s1 > .p-live .p-live-dot', (d) => getComputedStyle(d).animationName);
+    check(anim === 'none', 'live: calm mode keeps the live dot still');
+    await context.close();
+  }
+  {
+    const { context, page } = await livePage({ width: 390, height: 844 }, { reduced: true });
+    const anim = await page.$eval('.p-slide.s1 > .p-live .p-live-dot', (d) => getComputedStyle(d).animationName);
+    check(anim === 'none', 'live: prefers-reduced-motion keeps the live dot still');
+    await context.close();
+  }
+
+  // Tapping the announcement reuses the anonymous google-play counter. /api/stat is stubbed;
+  // the test never hits the live endpoint or the real Play listing.
+  {
+    const { context, page } = await livePage({ width: 390, height: 844 }, {
+      config: 'window.LL_CONFIG = { supabaseUrl: "https://example.test", supabaseAnonKey: "test-key" };',
+    });
+    const posts = [];
+    await page.route('**/api/stat', async (route) => {
+      posts.push(route.request().postData() || '');
+      await route.fulfill({ status: 204, body: '' });
+    });
+    const popupPromise = page.waitForEvent('popup', { timeout: 2000 }).catch(() => null);
+    await page.locator('.p-slide.s1 > .p-live').click({ noWaitAfter: true });
+    const popup = await popupPromise;
+    if (popup) await popup.close();
+    await page.waitForTimeout(250);
+    check(posts.some((b) => /"post_id":"action:google-play"/.test(b) && /"event":"click"/.test(b)), 'live: a tap counts an anonymous action:google-play click through /api/stat');
+    await context.close();
+  }
 }
 
 await browser.close();
