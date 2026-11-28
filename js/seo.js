@@ -22,7 +22,7 @@
     verses: { path: '/verses', title: 'Verses: Bible verses for when you need them · ' + NAME,
       desc: 'Bible verses for families, grouped by what you need: when you are afraid, trust, friendship, mercy and light.' },
     play: { path: '/play', title: 'Play: Little Light, a free Bible game for ages 5–8 · ' + NAME,
-      desc: 'Little Light: Bible Journeys is a free, gentle Bible game for ages 5–8. No ads, no purchases, every line read aloud. Coming to Android.' }
+      desc: 'Little Light: Bible Stories is a free, gentle Bible game for ages 5–8. No ads, no purchases, every line read aloud.' }
   };
   var TABS = ['today', 'watch', 'listen', 'read', 'verses', 'play'];
 
@@ -154,7 +154,7 @@
         printablesHtml(x) +
         '<div class="p-ep-cards">' +
           (x.next ? '<a class="p-ep-card" href="' + esc(x.next.href || '/listen') + '"><span class="p-kicker">Next story' + (x.next.when ? ' · ' + esc(x.next.when) : '') + '</span><b>' + esc(x.next.title) + '</b><span>' + (x.next.href && x.next.href !== '/listen' ? 'Play it now \u2192' : 'More bedtime stories on Listen \u2192') + '</span></a>' : '') +
-          '<a class="p-ep-card join" href="/join"><span class="p-kicker">Join the testers</span><b>Little Light is a free Bible adventure game for kids 5\u20138, coming to Android.</b><span>Join the test families \u2192</span></a>' +
+          '<a class="p-ep-card play p-play-badge" href="https://play.google.com/store/apps/details?id=com.littlesaltandlight.littlelight" target="_blank" rel="noopener"><span class="p-kicker">Little Light: Bible Stories</span><b>Little Light is a free Bible adventure game for kids 5\u20138.</b><img src="/media/store/get-it-on-google-play.f72611e2.png" alt="Get it on Google Play" width="646" height="250"></a>' +
         '</div>' +
         followHtml({ tag: 'h2', cls: 'in-story' }) +
       '</div>';

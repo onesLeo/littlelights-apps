@@ -44,7 +44,7 @@ check(['Who trusted God?', 'How did God help?', 'How can we be like that tomorro
 }
 check(/<audio controls[^>]+src="https:\/\/media\.littlesaltandlight\.com\/audio\/jonah-and-the-whale\.[0-9a-f]{8}\.mp3(\?v=\d+)?"/.test(raw), 'an <audio> player with the narration on R2 (content-hashed name)');
 check(!raw.includes('data-placeholder-audio') && !raw.includes('PLACEHOLDER AUDIO'), 'no placeholder-audio note now the narration is real');
-check(raw.includes('href="/join"') && raw.includes('Next story'), 'Next story and Join testers cards');
+check(raw.includes('href="https://play.google.com/store/apps/details?id=com.littlesaltandlight.littlelight"') && raw.includes('Next story') && raw.includes('alt="Get it on Google Play"') && !raw.includes('href="/join"') && !/coming to Android/i.test(raw), 'Next story and Get it on Google Play cards');
 check((raw.match(/<h1[\s>]/g) || []).length === 1, 'exactly one <h1>');
 check(!/<script[^>]+src="https?:/.test(raw), 'no third-party scripts in the page (Cloudflare Web Analytics is added by Cloudflare)');
 const sitemap = await readFile(new URL('../dist/sitemap.xml', import.meta.url), 'utf8');
@@ -86,7 +86,7 @@ check(rpc.some((u) => /"event":"finished"/.test(u) && /story:jonah-and-the-whale
 const ratio = () => page.evaluate(() => {
   const lum = (c) => { const m = c.match(/[\d.]+/g).map(Number); const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(m[0]) + 0.7152 * f(m[1]) + 0.0722 * f(m[2]); };
   const bgOf = (el) => { while (el) { const b = getComputedStyle(el).backgroundColor; const al = /rgba/.test(b) ? +b.match(/[\d.]+/g)[3] : 1; if (b && b !== 'transparent' && al >= 0.5) return b; el = el.parentElement; } return 'rgb(255,255,255)'; };
-  return ['#pEpisode .body > p', '#pEpisode .pray', '#pEpisode .p-ep-word', '#pEpisode .p-ep-card', '#pEpisode .p-ep-card.join', '#pEpisode .hero h1', '#pEpisode .p-word'].map((sel) => {
+  return ['#pEpisode .body > p', '#pEpisode .pray', '#pEpisode .p-ep-word', '#pEpisode .p-ep-card', '#pEpisode .p-ep-card.play', '#pEpisode .hero h1', '#pEpisode .p-word'].map((sel) => {
     const el = document.querySelector(sel); const a = lum(getComputedStyle(el).color), b = lum(bgOf(el));
     return [sel, (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)];
   });

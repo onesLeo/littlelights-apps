@@ -25,7 +25,7 @@ function wordmark(id) { return '<span class="wm" role="img" aria-label="Salt and
     reel:     { name: 'Reel', color: 'var(--reel)', ink: '#2b0d05', hint: 'A short vertical video' },
     audio:    { name: 'Audio', color: 'var(--audio)', ink: '#1a0f33', hint: 'A recorded devotion, prayer or story' },
     story:    { name: 'Bedtime story', color: 'var(--story)', ink: '#10233a', hint: 'A Bible story with audio and read-along, on Listen' },
-    game:     { name: 'Game update', color: 'var(--game)', ink: '#0f2a17', hint: 'News about Little Light: Bible Journeys' }
+    game:     { name: 'Game update', color: 'var(--game)', ink: '#0f2a17', hint: 'News about Little Light: Bible Stories' }
   };
   // Fields kept in posts.fields for each kind of post.
   var FIELDS = {
@@ -850,7 +850,7 @@ function wordmark(id) { return '<span class="wm" role="img" aria-label="Salt and
     if (p) return p.title;
     var C = window.LL_CONTENT || {}, list = kind === 'devotion' ? C.devotions : kind === 'reel' ? C.reels : kind === 'audio' ? C.episodes : kind === 'story' ? (C.bedtimeStories || []) : [];
     var b = (list || []).filter(function (x) { return (x.slug || S.slugify(x.title || '')) === slug; })[0];
-    var names = { join: 'Join testers', instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', install: 'Install the app' };
+    var names = { join: 'Join testers', 'google-play': 'Google Play', instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', install: 'Install the app' };
     if (!b && kind === 'action') return names[slug] || slug;
     return b ? b.title : slug;
   }
