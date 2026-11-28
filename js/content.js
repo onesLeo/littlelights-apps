@@ -174,11 +174,11 @@ window.LL_CONTENT = {
   ],
 
   journeys: [
-    { n: 1, name: 'David’s Valley', virtue: 'Courage', color: '#f7c23f', status: 'In closed test' },
-    { n: 2, name: 'The King’s Camp', virtue: 'Friendship', color: '#ee8fb2', status: 'In closed test' },
-    { n: 3, name: 'The Beginning', virtue: 'Faithful Heart', color: '#69ba7e', status: 'In closed test' },
-    { n: 4, name: 'Noah’s Ark', virtue: 'Trust', color: '#62a6ea', status: 'In closed test' },
-    { n: 5, name: 'Jonah and the Great Fish', virtue: 'Mercy', color: '#a07fd6', status: 'In closed test' }
+    { n: 1, name: 'David’s Valley', virtue: 'Courage', color: '#f7c23f', status: 'Play now' },
+    { n: 2, name: 'The King’s Camp', virtue: 'Friendship', color: '#ee8fb2', status: 'Play now' },
+    { n: 3, name: 'The Beginning', virtue: 'Faithful Heart', color: '#69ba7e', status: 'Play now' },
+    { n: 4, name: 'Noah’s Ark', virtue: 'Trust', color: '#62a6ea', status: 'Play now' },
+    { n: 5, name: 'Jonah and the Great Fish', virtue: 'Mercy', color: '#a07fd6', status: 'Play now' }
   ],
 
   // Set this when the Godot browser build is published.

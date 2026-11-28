@@ -9,7 +9,7 @@ The Little Light ministry web app: encouragement for families in one place.
 | **Listen** | Audio devotions, prayers and stories, with a player that keeps going across tabs |
 | **Read** | Devotions that open as full, shareable pages |
 | **Verses** | Bible verses by topic ("When I'm afraid", "Trust", …), saved as ready-to-post images |
-| **Play** | The Little Light: Bible Journeys game |
+| **Play** | The Little Light: Bible Stories game |
 
 It is a **progressive web app (PWA)**: it works in any browser on phone or computer, can be installed to the home screen or desktop, and keeps working offline once visited. Bible text is the World English Bible (WEB), which is public domain.
 

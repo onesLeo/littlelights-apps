@@ -335,13 +335,14 @@ html:not(.wm-touch) .wm:hover .wm-ember:not(.wm-e2):not(.wm-e3), .wm.flaring .wm
 .p-stop .st.wip { background: #f1e6c8; color: #7a5a2a; }
 .p-stores { display: flex; justify-content: center; padding: 4px 14px 24px; }
 /* Official Google Play badge: unmodified artwork, intrinsic 646×250 (already includes the required ¼-height clear space). */
-.p-play-badge { display: inline-block; line-height: 0; border-radius: 6px; }
+a.p-play-badge:not(.p-ep-card) { display: inline-block; line-height: 0; border-radius: 6px; }
 .p-play-badge img { display: block; width: 162px; height: auto; aspect-ratio: 646 / 250; }
 .p-stores .p-play-badge img { width: min(258px, 100%); }
-.p-play-badge:focus { outline: none; }
-.p-play-badge:focus-visible { outline: 3px solid #2a1a05; outline-offset: 3px; }
-.p-app.night .p-play-badge:focus-visible { outline-color: #fff6d1; }
+a.p-play-badge:not(.p-ep-card):focus { outline: none; }
+a.p-play-badge:not(.p-ep-card):focus-visible { outline: 3px solid #2a1a05; outline-offset: 3px; }
+.p-app.night a.p-play-badge:not(.p-ep-card):focus-visible { outline-color: #fff6d1; }
 .sc-game .p-play-badge { justify-self: start; }
+.p-ep-card.p-play-badge img { justify-self: start; margin-top: 4px; }
 
 /* toast */
 .p-toast { position: absolute; top: 18px; left: 50%; translate: -50% -140%; z-index: 40; background: #fff; color: #1a1330; font-size: 12px; font-weight: 700; padding: 9px 14px; border-radius: 999px; box-shadow: 0 8px 24px rgba(0,0,0,.3); transition: translate .3s ease; max-width: 88%; text-align: center; }
@@ -1541,7 +1542,7 @@ h2.p-wsub, .p-wsub { font: 700 12px var(--display); letter-spacing: .12em; text-
 .p-ep-qs { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
 .p-ep-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 8px; }
 .p-ep-card { display: grid; gap: 6px; padding: 16px; border-radius: 18px; background: #e9defa; color: #1d1233; text-decoration: none; font-family: var(--display); }
-.p-ep-card.join { background: #d9efdf; color: #10281b; }
+.p-ep-card.play { background: #d9efdf; color: #10281b; }
 .p-ep-card b { font-size: 16px; line-height: 1.25; }
 .p-ep-card > span:last-child { font-weight: 700; font-size: 13px; }
 .p-ep-card:focus-visible, .p-epage .back:focus-visible { outline: 3px solid #f5c26b; outline-offset: 2px; }
@@ -1573,7 +1574,7 @@ h2.p-wsub, .p-wsub { font: 700 12px var(--display); letter-spacing: .12em; text-
 .p-app.night .p-ep-word { background: #3a3163; color: #fbe6a6; }
 .p-app.night .p-sbody .p-word { background: #fbe6a6; color: #1a1422; }
 .p-app.night .p-ep-card { background: #2a2446; color: #e3d6fb; }
-.p-app.night .p-ep-card.join { background: #1d2e24; color: #cfeed6; }
+.p-app.night .p-ep-card.play { background: #1d2e24; color: #cfeed6; }
 .p-app.calm .p-epage { animation: none; }
 @media (prefers-reduced-motion: reduce) { .p-epage { animation: none; } }
 /* "Goodnight Little Light" on /listen: bedtime story rows are links (same look as the episode rows). */

@@ -104,7 +104,7 @@ async function openApp(viewport, sw = true, versesOn = true) {
 
   // Approved copy: free game, official Get it on Google Play badge, no dead sign-up form, no audio-less Listen button.
   const html = await page.content();
-  check(html.includes('A free, gentle Bible adventure for ages 5–8</h2>') && html.includes('Little Light: Bible Journeys is completely free. No ads, no purchases, nothing to unlock.'), 'copy: short Play headline, the free-game details in the text below');
+  check(html.includes('A free, gentle Bible adventure for ages 5–8</h2>') && html.includes('Little Light: Bible Stories is completely free. No ads, no purchases, nothing to unlock.'), 'copy: short Play headline, the free-game details in the text below');
   check(!html.includes('App Store') && !html.includes('Play the free preview') && !html.includes('Free preview'), 'copy: no App Store badge, preview button or Free preview status');
   const playBadge = 'https://play.google.com/store/apps/details?id=com.littlesaltandlight.littlelight';
   const badges = await page.$$eval('a.p-play-badge', (as) => as.map((a) => ({
@@ -117,7 +117,8 @@ async function openApp(viewport, sw = true, versesOn = true) {
   check(badges.length === 3 && badges.every((b) => b.href === playBadge && b.target === '_blank' && b.rel === 'noopener' && b.alt === 'Get it on Google Play' && b.src === '/media/store/get-it-on-google-play.f72611e2.png' && b.w === '646' && b.h === '250'), 'copy: three self-hosted Get it on Google Play badges (Play, Today slide, Today sidebar) with official alt text, size and a new-tab link');
   check(!html.includes('14-day closed test') && !html.includes('Coming to Android') && !html.includes('Coming to Google Play'), 'copy: closed-test store lines are gone now that the game is on Google Play');
   check(!(await page.$('.p-stores .p-join, .p-stores a[href$="/join"]')), 'copy: the Play page store row is the official badge, not Join the testers');
-  check(new Set(await page.$$eval('#pMap .st', (s) => s.map((x) => x.textContent))).size === 1, 'copy: all journey statuses are the same');
+  const statuses = await page.$$eval('#pMap .st', (s) => s.map((x) => x.textContent.trim()));
+  check(statuses.length === 5 && statuses.every((x) => x === 'Play now'), 'copy: every journey row is tagged Play now');
   check(!(await page.$('#pNewsEmail')) && html.includes('Weekly encouragement for families is on its way. Check back soon.'), 'copy: newsletter form is replaced by a note');
   check(html.includes('>Add Salt and Light to your home screen<'), 'copy: install button label');
   check(!(await page.$('.p-slide.s2 [data-ep], .p-slide [data-sheet="0"] + [data-ep]')), 'copy: Today devotion card has no Listen button');
@@ -161,7 +162,7 @@ async function openApp(viewport, sw = true, versesOn = true) {
   check(wm.phases >= 5, 'wordmark: each wordmark flickers out of phase');
   check(wm.flameBase <= wm.stemTop + 1, 'wordmark: flame stays above the wick, anchored at its base');
   check(html.includes('<meta name="application-name" content="Salt and Light">') && html.includes('<meta name="apple-mobile-web-app-title" content="Salt and Light">'), 'brand: app name meta tags');
-  check((html.match(/Little Light: Bible Journeys/g) || []).length >= 3, 'brand: the game keeps its name');
+  check((html.match(/Little Light: Bible Stories/g) || []).length >= 3, 'brand: the game keeps its name');
   // Everything on for the rest of the journey.
   await page.evaluate(() => localStorage.setItem('ll.settings.v1', JSON.stringify({ nav: { menus: { verses: 'on' } }, content: { verses: true } })));
   await page.goto(base + '#today');
