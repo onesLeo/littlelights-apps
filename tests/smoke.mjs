@@ -1080,6 +1080,69 @@ for (const w of [390, 1024, 1280, 1440]) for (const theme of ['night', 'day']) {
     await context.close();
   }
 
+  // No dangling dash; LIVE stays with the start of the sentence.
+  {
+    const { context, page } = await livePage({ width: 360, height: 800 });
+    const typo = await page.evaluate(() => {
+      const a = document.querySelector('.p-slide.s1 > .p-live');
+      const k = a.querySelector('.p-live-k');
+      const m = a.querySelector('.p-live-msg');
+      const K = k.getBoundingClientRect();
+      const M = m.getBoundingClientRect();
+      const liveAlone = Math.abs(K.top - M.top) > 8 && K.bottom <= M.top + 1;
+      return { text: (a.textContent || '').replace(/\s+/g, ' ').trim(), hasDash: /[—–]/.test(a.textContent || ''), liveAlone };
+    });
+    check(!typo.hasDash && typo.text === 'LIVE Little Light: Bible Stories is now on Google Play', 'live: announcement has no em dash and keeps the approved wording');
+    check(!typo.liveAlone, 'live: LIVE is not left on a line by itself');
+    await context.close();
+  }
+
+  // Phone: the pill sits on its own row below Night/Calm and does not cover the labels.
+  // Day clouds stay clear of the pill on phone and desktop (they drift, so compare vertical bands too).
+  const liveLayout = () => {
+    const box = (e) => e && e.getClientRects().length ? (() => { const r = e.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; })() : null;
+    const wide = innerWidth >= 900;
+    const live = document.querySelector(wide ? '.p-welcome .p-live' : '.p-slide.s1 > .p-live');
+    const L = box(live);
+    const modes = [...document.querySelectorAll('.p-rings .p-mode')].map((e) => {
+      const r = e.getBoundingClientRect();
+      const lab = e.querySelector('.p-mlabel');
+      const l = lab && lab.getClientRects().length ? lab.getBoundingClientRect() : r;
+      return { name: e.getAttribute('aria-label') || '', left: Math.min(r.left, l.left), right: Math.max(r.right, l.right), top: Math.min(r.top, l.top), bottom: Math.max(r.bottom, l.bottom) };
+    });
+    const modeHits = modes.filter((m) => L && L.left < m.right && L.right > m.left && L.top < m.bottom && L.bottom > m.top).map((m) => m.name);
+    const cloudHits = [];
+    const cloudBand = [];
+    document.querySelectorAll('.p-cloud').forEach((e, i) => {
+      let op = 1;
+      for (let x = e; x && x !== document.body; x = x.parentElement) op *= +getComputedStyle(x).opacity;
+      const vis = e.getClientRects().length && op > 0.05 && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none';
+      if (!vis) return;
+      const b = box(e);
+      if (L && L.left < b.right && L.right > b.left && L.top < b.bottom && L.bottom > b.top) cloudHits.push(i);
+      // Desktop clouds drift the full width, so a shared vertical band would sit behind the pill.
+      if (wide && L && b.top < L.bottom && b.bottom > L.top) cloudBand.push(i);
+    });
+    const pocket = box(document.querySelector(wide ? '.p-sky .p-clouds' : '.v-today .s1 .p-clouds'));
+    const pocketHit = !!(L && pocket && L.left < pocket.right && L.right > pocket.left && L.top < pocket.bottom && L.bottom > pocket.top);
+    const hello = box(document.querySelector(wide ? '.p-welcome p' : '.p-hello .p-kicker, .p-hello'));
+    const hitHello = !!(L && hello && L.left < hello.right && L.right > hello.left && L.top < hello.bottom && L.bottom > hello.top);
+    return { modeHits, cloudHits, cloudBand, pocketHit, hitHello, live: L };
+  };
+
+  for (const [tag, vp, theme] of [['360 day', { width: 360, height: 800 }, 'day'], ['390 day', { width: 390, height: 844 }, 'day'], ['390 night', { width: 390, height: 844 }, 'night'], ['430 day', { width: 430, height: 932 }, 'day'], ['desktop day', { width: 1280, height: 800 }, 'day'], ['desktop night', { width: 1280, height: 800 }, 'night']]) {
+    const { context, page } = await livePage(vp, { theme });
+    const info = await page.evaluate(liveLayout);
+    if (!tag.startsWith('desktop')) {
+      check(info.live && info.modeHits.length === 0, `live ${tag}: pill does not overlap the Night/Calm buttons ${info.modeHits.join(',')}`);
+      check(!info.hitHello, `live ${tag}: pill does not overlap the welcome text`);
+      check(info.cloudHits.length === 0 && !info.pocketHit, `live ${tag}: no cloud sits behind the pill`);
+    } else {
+      check(info.cloudHits.length === 0 && info.cloudBand.length === 0, `live ${tag}: no cloud sits behind the pill ${info.cloudBand}`);
+    }
+    await context.close();
+  }
+
   // Calm mode and prefers-reduced-motion keep the live dot still.
   {
     const { context, page } = await livePage({ width: 390, height: 844 }, { calm: true });
