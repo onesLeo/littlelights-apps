@@ -143,7 +143,7 @@
         var f = p.fields || {};
         audioAt[p.id] = eps.length;
         eps.push({ title: p.title, meta: f.kind || 'Audio', dur: f.seconds || toSeconds(f.minutes), color: f.color || '#a07fd6', src: p._src || '', _id: p.id,
-          verse: f.verse || '', ref: f.ref || '', transcript: f.transcript || '', date: p.publish_at || p.created_at || '' });
+          verse: f.verse || '', ref: f.ref || '', transcript: f.transcript || '', category: f.category || '', date: p.publish_at || p.created_at || '' });
         if (f.builtin) copyOf[f.builtin] = eps.length - 1;
       });
       posts.forEach(function (p) {
@@ -1552,10 +1552,10 @@
   function hasSrc() { return player.ep >= 0 && !!C.episodes[player.ep].src; }
   function duration() { return hasSrc() && isFinite(audio.duration) ? audio.duration : C.episodes[player.ep].dur; }
 
-  $('#pEps').innerHTML = C.episodes.map(function (e, i) {
+  function audioRowHtml(e, i) {
     return '<button class="p-row" type="button" data-ep="' + i + '"><span class="p-art" style="background:' + e.color + '"><i></i></span>' +
       '<span><b>' + esc(e.title) + '</b><small>' + esc(e.meta) + ' · ' + fmt(e.dur) + '</small></span><span class="p-pp">' + ICON_PLAY + '</span></button>';
-  }).join('');
+  }
   // ---------- read-along highlight (bedtime story pages) ----------
   // The sentence being read gets a soft gold background and the word a small underline. Tap (or Enter/Space)
   // on a sentence to jump the audio there. Timings come from the story's own JSON file (js/content.js
@@ -1654,13 +1654,44 @@
     draw();
   }
 
-  // "Goodnight Little Light": bedtime stories, each a link to its own page (/listen/<slug>).
-  (function goodnightSection() {
-    var list = C.bedtimeStories || [], wrap = $('#pGnWrap');
-    if (!wrap || !SEO) return;
-    $('#pGn').innerHTML = SEO.storyRowsHtml(list);
-    wrap.hidden = !list.length;
-  })();
+  // Listen groups: Prayers, Bedtime stories, Devotions (js/seo.js listenGroup). A group with nothing in it stays
+  // hidden, so Devotions (or Prayers) appears by itself once the first item exists. Bedtime stories are links to
+  // their own pages (/listen/<slug>); recorded audio plays in the player. With a single recording, the featured
+  // card above already shows it, so the audio rows are left out (the `p-one-ep` rule).
+  var LG_LISTS = { prayer: '#pLgPrayerL', story: '#pGn', devotion: '#pLgDevotionL' };
+  var LG_WRAP = { prayer: '#pLgPrayer', story: '#pGnWrap', devotion: '#pLgDevotion' };
+  function listenGroups() {
+    if (!SEO || !SEO.listenGroup) return;
+    var feat = $('[data-featured-audio="listen"]');
+    var one = C.episodes.length === 1 && !!feat && !feat.hidden;
+    var viewEl = $('.v-listen'); if (viewEl) viewEl.classList.toggle('p-one-ep', one);
+    var shown = [];
+    SEO.LISTEN_GROUPS.forEach(function (g) {
+      var list = $(LG_LISTS[g.key]), wrap = $(LG_WRAP[g.key]);
+      if (!list || !wrap) return;
+      var html = '';
+      if (!one) C.episodes.forEach(function (e, i) { if (SEO.listenGroup(e) === g.key) html += audioRowHtml(e, i); });
+      html += SEO.storyRowsHtml((C.bedtimeStories || []).filter(function (x) { return SEO.listenGroup(x) === g.key; }));
+      list.innerHTML = html;
+      wrap.hidden = !html;
+      if (html) shown.push(g);
+    });
+    // Jump chips only when there is more than one group to jump between.
+    var nav = $('#pLgNav');
+    if (nav) {
+      nav.hidden = shown.length < 2;
+      nav.innerHTML = shown.length < 2 ? '' : shown.map(function (g) {
+        return '<button type="button" class="p-lgchip" data-lg-jump="' + g.key + '">' + esc(g.title) + '</button>'; }).join('');
+    }
+  }
+  listenGroups();
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-lg-jump]'); if (!b) return;
+    var wrap = $(LG_WRAP[b.dataset.lgJump]); if (!wrap) return;
+    var still = app.classList.contains('calm') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    wrap.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+    var h = wrap.querySelector('.p-sec'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
+  });
   // Today: tonight's bedtime story on the welcome card (the newest live one, built-in or from the Studio).
   // The build already wrote it (lib/head.mjs); redraw only when the newest story is a different one.
   (function tonightCard() {
@@ -1680,18 +1711,18 @@
     if (off && !/[?&]nc=1/.test(a.getAttribute('href'))) a.setAttribute('href', a.getAttribute('href') + (a.getAttribute('href').indexOf('?') < 0 ? '?' : '&') + 'nc=1');
   }, true);
   (function listenFilters() {
-    var box = $('#pEps'), rows = $$('.p-row', box), types = [];
-    rows.forEach(function (r) { var m = C.episodes[+r.dataset.ep].meta; if (m && types.indexOf(m) < 0) types.push(m); });
+    // Latest/Oldest sorts the recordings inside each group (the groups themselves replace the old type chips).
+    var rows = $$('.v-listen button.p-row[data-ep]');
     function apply() {
-      mountBar('listen', filterBar('listen', rows.length, types), box.closest('.p-list') || box);
-      applyDom('listen', box, rows, function (r) { return C.episodes[+r.dataset.ep].date; }, function (r) { return C.episodes[+r.dataset.ep].meta; });
+      var first = rows.length ? rows[0].closest('.p-lg') : null;
+      mountBar('listen', filterBar('listen', rows.length, []), first);
+      ['prayer', 'devotion'].forEach(function (k) {
+        var box = $(LG_LISTS[k]); if (!box) return;
+        var part = $$('button.p-row[data-ep]', box);
+        applyDom('listen', box, part, function (r) { return C.episodes[+r.dataset.ep].date; }, function () { return ''; });
+      });
     }
     FILTER_APPLY.listen = apply; apply();
-  })();
-  (function oneEpisode() {
-    var feat = $('[data-featured-audio="listen"]');
-    var one = C.episodes.length === 1 && feat && !feat.hidden;
-    $('.v-listen').classList.toggle('p-one-ep', !!one);
   })();
   function renderPlayer() {
     var has = player.ep >= 0;
@@ -1704,7 +1735,7 @@
     $('#pMiniProg').style.width = (player.t / d * 100) + '%';
     $('#pMiniPP').innerHTML = player.playing ? ICON_PAUSE : ICON_PLAY;
     $('#pMiniPP').setAttribute('aria-label', player.playing ? 'Pause' : 'Play');
-    $$('.p-row').forEach(function (r) {
+    $$('.p-row[data-ep]').forEach(function (r) {
       var on = +r.dataset.ep === player.ep;
       r.classList.toggle('now', on);
       r.querySelector('.p-pp').innerHTML = on && player.playing ? ICON_PAUSE : ICON_PLAY;

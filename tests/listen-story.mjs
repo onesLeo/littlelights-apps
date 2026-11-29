@@ -52,8 +52,8 @@ check(new RegExp(`<loc>https://littlesaltandlight.com${PATH}</loc>\\s*<lastmod>\
 check((await fetch(base + '/listen/nope')).status === 404, '/listen/nope is still a 404');
 // W7: /listen lists the story under "Goodnight Little Light", as a link to its page, in the HTML.
 const listenRaw = await (await fetch(base + '/listen')).text();
-check(/<div class="p-gn" id="pGnWrap"><h2 class="p-sec" id="pGnTitle">Goodnight Little Light<\/h2>/.test(listenRaw) && listenRaw.includes(`<a class="p-row p-gnrow" href="${PATH}">`), '/listen HTML has the Goodnight Little Light section linking to the story');
-check(listenRaw.indexOf('Goodnight Little Light') < listenRaw.indexOf('All episodes'), 'Goodnight Little Light comes before All episodes');
+check(/<div class="p-gn p-lg" id="pGnWrap" data-lg="story"><h2 class="p-sec" id="pGnTitle">Bedtime stories<\/h2>/.test(listenRaw) && listenRaw.includes(`<a class="p-row p-gnrow" href="${PATH}">`), '/listen HTML has the Bedtime stories section linking to the story');
+check(listenRaw.includes('id="pGnTitle">Bedtime stories</h2>') && !listenRaw.includes('All episodes'), 'Listen has a Bedtime stories heading and no old All episodes heading');
 // The share image has one swap point: setting `image` changes og:image, twitter:image and JSON-LD.
 {
   await import('../js/seo.js');
@@ -99,7 +99,7 @@ for (const mode of ['day', 'night']) {
 await page.click('#pEpisode [data-ep-back]');
 await page.waitForTimeout(150);
 check(new URL(page.url()).pathname === '/listen' && !(await page.$eval('#pEpisode', (e) => e.classList.contains('on'))), '← Listen goes back to /listen');
-check(await page.$eval('#pGnWrap', (w) => !w.hidden && w.getBoundingClientRect().height > 0), 'Goodnight Little Light is visible on /listen');
+check(await page.$eval('#pGnWrap', (w) => !w.hidden && w.getBoundingClientRect().height > 0), 'Bedtime stories is visible on /listen');
 await page.click('#pGn a.p-gnrow');
 await page.waitForTimeout(150);
 check(new URL(page.url()).pathname === PATH && await page.$eval('#pEpisode', (e) => e.classList.contains('on') && e.querySelector('h1').textContent === 'Jonah and the Whale'), 'clicking the Goodnight Little Light row opens the story page');

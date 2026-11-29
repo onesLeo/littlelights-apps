@@ -527,6 +527,7 @@
       image: f.image || '', imageWidth: +f.image_width || 0, imageHeight: +f.image_height || 0,
       date: p.publish_at || p.created_at || '', updated: p.updated_at || '', _studio: true
     };
+    if (f.category) x.category = String(f.category);
     if (f.next_title) x.next = { title: f.next_title, when: f.next_when || '', href: f.next_href || '/listen' };
     if (f.word && f.word_meaning) x.word = { word: f.word, meaning: f.word_meaning };
     var pr = printableList(f.printables);
