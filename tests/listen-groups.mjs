@@ -27,8 +27,12 @@ check(g(nights) === 'story', 'a bedtime story called "A Prayer Heard" stays a st
 check(g({ slug: 's', title: 'T', series: 'Sunday Family Prayer', story: ['x'] }) === 'prayer', 'a story in a "Sunday Family Prayer" series is a prayer');
 check(g({ slug: 's', title: 'T', series: 'Bedtime Bible Stories for Kids', story: ['x'], category: 'devotion' }) === 'devotion', 'a story with category devotion is a devotion');
 check(g({ slug: 's', title: 'T', series: 'Goodnight Little Light', story: ['x'] }) === 'story' && g({ slug: 's', title: 'T', story: ['x'] }) === 'story', 'Goodnight Little Light stories and stories with no series are bedtime stories');
-const rowPrayer = SEO.storyRowsHtml([{ slug: 'p', title: 'P', story: ['x'], category: 'prayer', dur: 61, episode: 1 }]);
-check(rowPrayer.includes('<small>Prayer #1 \u00b7 1:01</small>') && SEO.storyRowsHtml([nights]).includes('Bedtime Bible story #6'), 'story rows say Prayer or Bedtime Bible story');
+const label = (o) => SEO.storyRowLabel(o);
+const rowPrayer = SEO.storyRowsHtml([{ slug: 'p', title: 'P', story: ['x'], category: 'prayer', dur: 61, episode: 1 }, { slug: 'q', title: 'Q', story: ['x'], series: 'Sunday Family Prayer', category: 'prayer', dur: 61, episode: 1 }]);
+check(rowPrayer.includes('<small>Prayer \u00b7 1:01</small>') && rowPrayer.includes('<small>Sunday Family Prayer #1 \u00b7 1:01</small>'), 'story rows: a row with no series drops the number; a row with a series shows "Series #N"');
+// Real series names, as they are in the posts today: two series are mixed, so every number carries its series name.
+check(label({ slug: 'a', story: ['x'], series: 'Bedtime Bible Stories for Kids', episode: 2 }) === 'Bedtime Bible Stories for Kids #2' && label({ slug: 'b', story: ['x'], series: 'Goodnight Little Light', episode: 1 }) === 'Goodnight Little Light #1' && label(nights) === '24 Nights to Bethlehem #6', 'story labels use each post\'s own series name (Bedtime Bible Stories for Kids #2, Goodnight Little Light #1, 24 Nights to Bethlehem #6)');
+check(label({ slug: 'c', story: ['x'], series: '  ', episode: 3 }) === 'Bedtime Bible story' && label({ slug: 'd', story: ['x'], episode: 3 }) === 'Bedtime Bible story' && label({ slug: 'e', story: ['x'], series: 'Goodnight Little Light' }) === 'Goodnight Little Light', 'story labels: no series name means no number; a series with no number shows just the series')
 
 // ---- every built-in story, and every committed seed, is a bedtime story ----
 const ctx = { console, URL, Date, JSON, Math, Promise, document: { currentScript: null }, localStorage: { getItem: () => null, setItem() {}, removeItem() {} } };
@@ -85,6 +89,31 @@ try {
     check(s.shown.join() === 'story' && s.titles[0] === 'Bedtime stories' && s.nav === null, 'only stories today: just Bedtime stories shows, with no empty Prayers or Devotions and no jump chips');
     check(!s.rows['#pGn'].join('|').includes('test-future-story') && s.rows['#pGn'].some((t) => t.includes('Test test-live-story')) && s.rows['#pGn'].some((t) => t.includes('Jonah and the Whale')), 'stories: the live Studio story and Jonah are listed, the scheduled one stays hidden');
     check(errors.length === 0, 'groups: no script errors ' + errors.join(' | '));
+    await context.close();
+  }
+  // C: live-shaped data (the real titles and series as they are today): exact row labels, and the featured card.
+  const liveShaped = [['elijah-still-small-voice-bedtime-story', 'Elijah and the Still Small Voice', 'Bedtime Bible Stories for Kids', 2], ['the-smallest-star', 'The Smallest Star', 'Goodnight Little Light', 1], ['pip-and-the-heavy-acorn', 'Pip and the Heavy Acorn', 'Goodnight Little Light', 2],
+    ['jesus-calms-the-storm', 'Jesus Calms the Storm', 'Bedtime Bible Stories for Kids', 3], ['four-friends-on-the-roof-bedtime-story', 'Four Friends on the Roof', 'Bedtime Bible Stories for Kids', 4], ['a-promise-of-a-baby-bedtime-story', 'A Promise of a Baby', '24 Nights to Bethlehem', 1]]
+    .map(([slug, title, series, episode]) => ({ ...story(slug, past, { series, episode }), title }));
+  for (const theme of ['day', 'night']) for (const vp of [{ width: 360, height: 800 }, { width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+    const { context, page, errors } = await open(liveShaped, vp, { theme });
+    const tag = `${vp.width} ${theme}`;
+    const s = await state(page);
+    const labels = await page.$$eval('#pGn .p-gnrow', (rs) => rs.map((r) => [r.querySelector('b').textContent, r.querySelector('small').textContent.split(' \u00b7 ')[0]].join(' | ')));
+    const want = ['Jonah and the Whale | Bedtime Bible Stories for Kids #1', 'Elijah and the Still Small Voice | Bedtime Bible Stories for Kids #2', 'The Smallest Star | Goodnight Little Light #1', 'Pip and the Heavy Acorn | Goodnight Little Light #2', 'Jesus Calms the Storm | Bedtime Bible Stories for Kids #3', 'Four Friends on the Roof | Bedtime Bible Stories for Kids #4', 'A Promise of a Baby | 24 Nights to Bethlehem #1'];
+    check(want.length === labels.length && want.every((w) => labels.includes(w)), `${tag}: every story row carries its own series name and number (${labels.join(' ; ')})`);
+    const g2 = await page.evaluate(async () => {
+      const v = document.querySelector('.v-listen'), head = v.querySelector('.p-head'), card = v.querySelector('.p-now'), r = (e) => e.getBoundingClientRect();
+      const before = { head: r(head).top, card: r(card).top, h: r(card).height };
+      const out = { pos: getComputedStyle(head).position, vw: v.clientWidth, left: r(card).left, right: r(card).right, headBottom: r(head).bottom, cardTop: r(card).top, vis: card.querySelector('.p-btn').getBoundingClientRect().right <= r(card).right && r(card.querySelector('b')).right <= r(card).right, scrollW: card.scrollWidth - card.clientWidth };
+      v.scrollTop = 60; await new Promise((x) => setTimeout(x, 100));
+      out.afterHeadBottom = r(head).bottom; out.afterCardTop = r(card).top; out.overlapScrolled = r(head).bottom > r(card).top && r(head).top < r(card).bottom;
+      return { ...out, before };
+    });
+    const col = vp.width >= 900 ? 920 : vp.width;
+    check(g2.pos === 'static' && !g2.overlapScrolled && g2.headBottom <= g2.cardTop + 0.5, `${tag}: the Listen title bar does not stay on top of the featured card (position ${g2.pos}, never overlaps when scrolled)`);
+    check(g2.left >= 0 && g2.right <= g2.vw && Math.abs(g2.left - (g2.vw - g2.right) - (vp.width >= 900 ? 0 : 0)) <= (vp.width >= 900 ? 2 : 1) && g2.scrollW <= 1 && g2.vis, `${tag}: the featured card fits inside the screen with equal side margins and its title and Play button are inside it (left ${Math.round(g2.left)}, right ${Math.round(g2.right)} of ${g2.vw})`);
+    check(errors.length === 0, `${tag}: live-shaped data: no script errors ` + errors.join(' | '));
     await context.close();
   }
   // B: a prayer and two devotions, a story-type prayer and 24 Nights: all three groups, in order, with jump chips.

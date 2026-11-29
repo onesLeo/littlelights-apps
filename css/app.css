@@ -1643,10 +1643,16 @@ h2.p-wsub, .p-wsub { font: 700 12px var(--display); letter-spacing: .12em; text-
 .p-gnrow { text-decoration: none; }
 .p-gnrow:focus-visible { outline: 3px solid #f5c26b; outline-offset: 2px; }
 .p-gnrow .p-pp svg { fill: none; }
+/* Listen: the "Listen" title bar scrolls with the page instead of sticking, so it never sits on top of the featured
+   card (or anything else) while scrolling. It takes the same space as before, so nothing shifts. The featured card
+   keeps its own 14px side margins inside the view: the footer layout makes every child width:100%, which pushed
+   the card 14px past the right edge at 360/390 wide. */
+.v-listen .p-head { position: static; }
+.p-view.v-listen.on:has(> .p-sfoot) > .p-now { width: auto; }
 /* Listen groups (Prayers, Bedtime stories, Devotions): a heading and a glass list each, hidden while empty. */
 .p-lg { margin-bottom: 14px; }
 .p-lg[hidden], .p-lgnav[hidden] { display: none; }
-.p-lg h2.p-sec { margin: 0; scroll-margin-top: 72px; }
+.p-lg h2.p-sec { margin: 0; scroll-margin-top: 16px; }
 .p-lg h2.p-sec:focus { outline: none; }
 .p-lg h2.p-sec:focus-visible { outline: 3px solid #f5c26b; outline-offset: 2px; border-radius: 6px; }
 .p-lgnav { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; border-radius: 999px; margin: 0 14px 12px; width: fit-content; max-width: calc(100% - 28px); color: #fff; }

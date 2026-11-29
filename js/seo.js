@@ -130,12 +130,20 @@
     return 'devotion';
   }
   function listenGroupLabel(key) { return (LISTEN_GROUPS.filter(function (g) { return g.key === key; })[0] || LISTEN_GROUPS[1]).label; }
+  // Small label under a story row: the post's own series name and number, e.g. "Goodnight Little Light #1".
+  // Two series are mixed in one list, so a bare "#2" would read like a mistake. With no series name there is
+  // no number: the row just says what kind of item it is.
+  function storyRowLabel(x) {
+    var series = String(x.series == null ? '' : x.series).replace(/\s+/g, ' ').trim();
+    if (!series) return listenGroupLabel(listenGroup(x));
+    return series + (x.episode ? ' #' + x.episode : '');
+  }
   // Rows for story-type posts on /listen (Bedtime stories, or a prayer/devotion story): each opens its own page.
   function storyRowsHtml(list) {
     return (list || []).map(function (x) {
       var m = Math.floor((x.dur || 0) / 60), s = Math.round((x.dur || 0) % 60);
       return '<a class="p-row p-gnrow" href="' + esc(path('listen', x.slug)) + '"><span class="p-art" style="background:' + esc(x.color || '#a07fd6') + '"><i></i></span>' +
-        '<span><b>' + esc(x.title) + '</b><small>' + listenGroupLabel(listenGroup(x)) + (x.episode ? ' #' + x.episode : '') + ' \u00b7 ' + m + ':' + (s < 10 ? '0' : '') + s + '</small></span>' +
+        '<span><b>' + esc(x.title) + '</b><small>' + storyRowLabel(x) + ' \u00b7 ' + m + ':' + (s < 10 ? '0' : '') + s + '</small></span>' +
         '<span class="p-pp" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>';
     }).join('');
   }
@@ -417,5 +425,5 @@
     }).filter(Boolean).join('').trim();
   }
 
-  root.LL_SEO = { SITE: SITE, NAME: NAME, TAGLINE: TAGLINE, IMAGE: IMAGE, PAGES: PAGES, TABS: TABS, slugify: slugify, clip: clip, reelSlug: reelSlug, parse: parse, path: path, fromHash: fromHash, meta: meta, storyHtml: storyHtml, reactHtml: reactHtml, heartPath: heartPath, sharePath: sharePath, iconSvg: iconSvg, storyRowsHtml: storyRowsHtml, LISTEN_GROUPS: LISTEN_GROUPS, listenGroup: listenGroup, printablesHtml: printablesHtml, printThumb: printThumb, posterCopy: posterCopy, dlHref: dlHref, dlKey: dlKey, tonightStory: tonightStory, tonightHtml: tonightHtml, storyImage: storyImage, raNorm: raNorm, raSentences: raSentences, raMatch: raMatch, raHtml: raHtml, SOCIAL: SOCIAL, followHtml: followHtml, footerHtml: footerHtml, footerStyle: footerStyle, FOOTER_STYLES: FOOTER_STYLES, FOOTER_DEFAULT: FOOTER_DEFAULT };
+  root.LL_SEO = { SITE: SITE, NAME: NAME, TAGLINE: TAGLINE, IMAGE: IMAGE, PAGES: PAGES, TABS: TABS, slugify: slugify, clip: clip, reelSlug: reelSlug, parse: parse, path: path, fromHash: fromHash, meta: meta, storyHtml: storyHtml, reactHtml: reactHtml, heartPath: heartPath, sharePath: sharePath, iconSvg: iconSvg, storyRowsHtml: storyRowsHtml, storyRowLabel: storyRowLabel, LISTEN_GROUPS: LISTEN_GROUPS, listenGroup: listenGroup, printablesHtml: printablesHtml, printThumb: printThumb, posterCopy: posterCopy, dlHref: dlHref, dlKey: dlKey, tonightStory: tonightStory, tonightHtml: tonightHtml, storyImage: storyImage, raNorm: raNorm, raSentences: raSentences, raMatch: raMatch, raHtml: raHtml, SOCIAL: SOCIAL, followHtml: followHtml, footerHtml: footerHtml, footerStyle: footerStyle, FOOTER_STYLES: FOOTER_STYLES, FOOTER_DEFAULT: FOOTER_DEFAULT };
 })(typeof window !== 'undefined' ? window : globalThis);

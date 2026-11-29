@@ -61,7 +61,7 @@ for (const [i, n] of NIGHTS.entries()) {
   check((await readFile(new URL('sw.js', root), 'utf8')).includes("'" + n.timingsFile + "'"), `sw.js precaches Night ${n.episode} timings`);
 }
 
-check(/const VERSION = 'll-v115'/.test(await readFile(new URL('sw.js', root), 'utf8')), 'service worker cache bumped to ll-v115');
+check(/const VERSION = 'll-v116'/.test(await readFile(new URL('sw.js', root), 'utf8')), 'service worker cache bumped to ll-v116');
 check(!(await readFile(new URL('js/content.js', root), 'utf8')).includes('24 Nights to Bethlehem'), 'not a built-in series in js/content.js');
 for (const n of NIGHTS) check(!(await readFile(new URL('js/content.js', root), 'utf8')).includes(n.slug), `not a built-in story: ${n.slug}`);
 
