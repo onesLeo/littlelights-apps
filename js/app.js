@@ -1715,7 +1715,9 @@
     var rows = $$('.v-listen button.p-row[data-ep]');
     function apply() {
       var first = rows.length ? rows[0].closest('.p-lg') : null;
-      mountBar('listen', filterBar('listen', rows.length, []), first);
+      // The sort bar is only worth showing when one group has several recordings to order.
+      var most = Math.max.apply(null, ['prayer', 'devotion'].map(function (k) { var b = $(LG_LISTS[k]); return b ? $$('button.p-row[data-ep]', b).length : 0; }));
+      mountBar('listen', filterBar('listen', most, []), first);
       ['prayer', 'devotion'].forEach(function (k) {
         var box = $(LG_LISTS[k]); if (!box) return;
         var part = $$('button.p-row[data-ep]', box);
