@@ -336,7 +336,7 @@ await app.screenshot({ path: 'test-results/app-studio-article.png' });
 await app.keyboard.press('Escape');
 await app.click('.p-tab[data-tab="listen"]');
 await app.waitForTimeout(150);
-check((await app.$eval('#pEps', (g) => g.textContent)).includes('Evening prayer'), 'app: new audio is in Listen');
+check((await app.$eval('.v-listen', (g) => g.textContent)).includes('Evening prayer'), 'app: new audio is in Listen');
 await app.click('.p-tab[data-tab="play"]');
 await app.waitForTimeout(150);
 check(!(await app.$eval('#pGameNews', (g) => g.textContent)).includes('Jonah is coming soon'), 'app: scheduled post stays hidden until its time');

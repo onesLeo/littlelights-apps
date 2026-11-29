@@ -37,7 +37,7 @@ function wordmark(id) { return '<span class="wm" role="img" aria-label="Salt and
     // Bedtime story (/listen/<slug>, "Goodnight Little Light"): the same fields as js/content.js bedtimeStories.
     story: ['series', 'episode', 'narrator', 'desc', 'seo_title', 'seconds', 'minutes', 'file', 'story', 'prayer', 'goodnight', 'verse', 'ref', 'translation',
       'questions', 'word', 'word_meaning', 'timings', 'timings_file', 'timings_info', 'image', 'image_width', 'image_height', 'image_file', 'color', 'ink',
-      'next_title', 'next_when', 'next_href', 'publish_date', 'printables']
+      'next_title', 'next_when', 'next_href', 'publish_date', 'printables', 'category']
   };
   var STORY_SERIES = 'Bedtime Bible Stories for Kids', STORY_GOODNIGHT = 'Goodnight, little light. Sleep tight. \u{1F319}';
   // Desktop caption page (book spread) for reels: fields.page_style and fields.page_color; empty colour = from the reel.
@@ -107,7 +107,7 @@ function wordmark(id) { return '<span class="wm" role="img" aria-label="Salt and
   var ACTION = { created: 'Created', edited: 'Edited', published: 'Published', scheduled: 'Scheduled', unpublished: 'Moved to drafts', deleted: 'Deleted' };
   var LABEL = { title: 'Title', status: 'Status', publish_at: 'Publish time', show_on_today: 'Show on Today', media_url: 'File',
     verse: 'Verse text', ref: 'Reference', translation: 'Translation', topics: 'Topics', teaser: 'Summary', body: 'Reading',
-    family: 'For families', prayer: 'Prayer', audioId: 'Audio version', kind: 'Kind', minutes: 'Length', caption: 'Caption',
+    family: 'For families', prayer: 'Prayer', audioId: 'Audio version', kind: 'Kind', category: 'Listen group', minutes: 'Length', caption: 'Caption',
     youtube: 'YouTube link', text: 'Text', button: 'Button label', series: 'Series', episode: 'Episode', series_description: 'Series description', page_style: 'Page style', page_color: 'Page colour', poster: 'Poster', poster_auto: 'Poster made from the video' };
   // One flat list of what a reader would notice, from a stored post.
   function flat(p) {
@@ -1212,6 +1212,7 @@ function wordmark(id) { return '<span class="wm" role="img" aria-label="Salt and
     return field('title', 'Title', p.title, { ph: 'Jesus Calms the Storm' }) +
       '<div class="two">' + field('series', 'Series', p.series, { ph: STORY_SERIES }) + field('episode', 'Episode #', p.episode, { type: 'number', ph: '3' }) + '</div>' +
       '<div class="two">' + field('narrator', 'Read by', p.narrator, { ph: 'Mr. Ginting' }) + field('minutes', 'Length', p.minutes, { ph: 'Filled in from the file' }) + '</div>' +
+      '<label class="field"><span>Group on Listen</span><select class="select" data-f="category" id="f_category">' + [['', 'Automatic (Bedtime stories)'], ['prayer', 'Prayers'], ['devotion', 'Devotions']].map(function (x) { return '<option value="' + x[0] + '"' + ((p.category || '') === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select><small>Most stories stay under Bedtime stories. Pick Prayers or Devotions for a story that is really one of those.</small></label>' +
       field('desc', 'One-line description (Google and link previews)', p.desc, { ph: 'A calm bedtime Bible story about…', help: 'About 120 to 160 characters.' }) +
       field('seo_title', 'Search title (optional)', p.seo_title, { ph: 'Jesus Calms the Storm | Bedtime Bible Story for Kids #3' }) +
       storyUpload('story_audio', 'Narration (MP3)', 'audio/mpeg,.mp3', p.file, 'The final mix as MP3 (audio/mpeg), up to 50 MB. The length is read from the file and the file gets a name that changes with its contents.') +

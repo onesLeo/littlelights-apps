@@ -98,12 +98,52 @@
   // A bedtime story's share image: its own `image` (js/content.js bedtimeStories) when set, else none
   // (the site's default share image is used).
   function storyImage(x) { var u = String((x && x.image) || ''); return !u ? '' : /^https:\/\//i.test(u) ? u : SITE + '/' + u.replace(/^\/+/, ''); }
-  // Rows for the "Goodnight Little Light" section on /listen: each opens the story's own page.
+  // Listen groups. The order here is the order on the page. An item's group comes from, in this order:
+  //  1. an explicit `category` (Studio post field fields.category: prayer, story or devotion);
+  //  2. an audio post's Kind (fields.kind, shown as `meta`: Devotion, Prayer, Bible story for kids);
+  //  3. a story's series name when it says prayer or devotion (for example a "Sunday Family Prayer" series);
+  //  4. otherwise: bedtime stories are stories; audio whose title says "prayer" is a prayer; other audio is a devotion.
+  // Titles and slugs are never used for stories ("A Prayer Heard" is a bedtime story, Night 6).
+  var LISTEN_GROUPS = [
+    { key: 'prayer', title: 'Prayers', label: 'Prayer' },
+    { key: 'story', title: 'Bedtime stories', label: 'Bedtime Bible story' },
+    { key: 'devotion', title: 'Devotions', label: 'Devotion' }
+  ];
+  function groupWord(v) {
+    v = String(v == null ? '' : v).toLowerCase();
+    if (/pray/.test(v)) return 'prayer';
+    if (/devotion/.test(v)) return 'devotion';
+    if (/stor|bedtime|goodnight/.test(v)) return 'story';
+    return '';
+  }
+  // item: a js/content.js episode ({ title, meta, category? }) or bedtime story ({ slug, series, story, category? }).
+  function listenGroup(item) {
+    item = item || {};
+    var c = groupWord(item.category);
+    if (c) return c;
+    var isStory = !!(item.slug && (item.story || item.series !== undefined));
+    if (isStory) { var sg = groupWord(item.series); return sg === 'prayer' || sg === 'devotion' ? sg : 'story'; }
+    c = groupWord(item.meta);
+    if (c) return c;
+    if (/\bpray(er|ers)?\b/i.test(item.title || '')) return 'prayer';
+    if (/\b(story|bedtime)\b/i.test(item.title || '')) return 'story';
+    return 'devotion';
+  }
+  function listenGroupLabel(key) { return (LISTEN_GROUPS.filter(function (g) { return g.key === key; })[0] || LISTEN_GROUPS[1]).label; }
+  // Small label under a story row: the post's own series name and number, e.g. "Goodnight Little Light #1".
+  // Two series are mixed in one list, so a bare "#2" would read like a mistake. With no series name there is
+  // no number: the row just says what kind of item it is.
+  function storyRowLabel(x) {
+    var series = String(x.series == null ? '' : x.series).replace(/\s+/g, ' ').trim();
+    if (!series) return listenGroupLabel(listenGroup(x));
+    return series + (x.episode ? ' #' + x.episode : '');
+  }
+  // Rows for story-type posts on /listen (Bedtime stories, or a prayer/devotion story): each opens its own page.
   function storyRowsHtml(list) {
     return (list || []).map(function (x) {
       var m = Math.floor((x.dur || 0) / 60), s = Math.round((x.dur || 0) % 60);
       return '<a class="p-row p-gnrow" href="' + esc(path('listen', x.slug)) + '"><span class="p-art" style="background:' + esc(x.color || '#a07fd6') + '"><i></i></span>' +
-        '<span><b>' + esc(x.title) + '</b><small>Bedtime Bible story' + (x.episode ? ' #' + x.episode : '') + ' \u00b7 ' + m + ':' + (s < 10 ? '0' : '') + s + '</small></span>' +
+        '<span><b>' + esc(x.title) + '</b><small>' + storyRowLabel(x) + ' \u00b7 ' + m + ':' + (s < 10 ? '0' : '') + s + '</small></span>' +
         '<span class="p-pp" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a>';
     }).join('');
   }
@@ -385,5 +425,5 @@
     }).filter(Boolean).join('').trim();
   }
 
-  root.LL_SEO = { SITE: SITE, NAME: NAME, TAGLINE: TAGLINE, IMAGE: IMAGE, PAGES: PAGES, TABS: TABS, slugify: slugify, clip: clip, reelSlug: reelSlug, parse: parse, path: path, fromHash: fromHash, meta: meta, storyHtml: storyHtml, reactHtml: reactHtml, heartPath: heartPath, sharePath: sharePath, iconSvg: iconSvg, storyRowsHtml: storyRowsHtml, printablesHtml: printablesHtml, printThumb: printThumb, posterCopy: posterCopy, dlHref: dlHref, dlKey: dlKey, tonightStory: tonightStory, tonightHtml: tonightHtml, storyImage: storyImage, raNorm: raNorm, raSentences: raSentences, raMatch: raMatch, raHtml: raHtml, SOCIAL: SOCIAL, followHtml: followHtml, footerHtml: footerHtml, footerStyle: footerStyle, FOOTER_STYLES: FOOTER_STYLES, FOOTER_DEFAULT: FOOTER_DEFAULT };
+  root.LL_SEO = { SITE: SITE, NAME: NAME, TAGLINE: TAGLINE, IMAGE: IMAGE, PAGES: PAGES, TABS: TABS, slugify: slugify, clip: clip, reelSlug: reelSlug, parse: parse, path: path, fromHash: fromHash, meta: meta, storyHtml: storyHtml, reactHtml: reactHtml, heartPath: heartPath, sharePath: sharePath, iconSvg: iconSvg, storyRowsHtml: storyRowsHtml, storyRowLabel: storyRowLabel, LISTEN_GROUPS: LISTEN_GROUPS, listenGroup: listenGroup, printablesHtml: printablesHtml, printThumb: printThumb, posterCopy: posterCopy, dlHref: dlHref, dlKey: dlKey, tonightStory: tonightStory, tonightHtml: tonightHtml, storyImage: storyImage, raNorm: raNorm, raSentences: raSentences, raMatch: raMatch, raHtml: raHtml, SOCIAL: SOCIAL, followHtml: followHtml, footerHtml: footerHtml, footerStyle: footerStyle, FOOTER_STYLES: FOOTER_STYLES, FOOTER_DEFAULT: FOOTER_DEFAULT };
 })(typeof window !== 'undefined' ? window : globalThis);

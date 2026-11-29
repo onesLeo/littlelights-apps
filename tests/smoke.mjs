@@ -205,10 +205,11 @@ async function openApp(viewport, sw = true, versesOn = true) {
   await page.click('.p-tab[data-tab="listen"]');
   await page.waitForTimeout(150);
   check((await onView()) === 'listen', 'phone: the Listen tab opens Listen');
-  check(await page.$eval('.v-listen', (v) => v.classList.contains('p-one-ep') === (window.LL_CONTENT.episodes.length === 1)) && (window => true)(), 'phone: Listen does not repeat a single episode under All episodes');
+  check(await page.$eval('.v-listen', (v) => v.classList.contains('p-one-ep') === (window.LL_CONTENT.episodes.length === 1)) && (window => true)(), 'phone: Listen does not repeat a single episode under the groups');
 
-  const rows = await page.$$eval('#pEps .p-row', (r) => r.map((x) => x.textContent));
+  const rows = await page.evaluate(() => window.LL_CONTENT.episodes.map((e) => e.title));
   check(rows.length === 1 && rows[0].includes('Psalm 56:3'), `listen: only episodes with a recording are listed (${rows.length})`);
+  check((await page.$$('.v-listen button.p-row[data-ep]')).length === 0 && !(await page.isVisible('#pLgDevotion')) && !(await page.isVisible('#pLgPrayer')) && await page.isVisible('#pGnWrap'), 'listen: one recording sits in the featured card, so Prayers and Devotions stay hidden and Bedtime stories shows');
   check(await page.evaluate(() => window.LL_CONTENT.episodes.every((e) => e.src)), 'listen: no silent placeholder episodes remain');
   check(await page.isVisible('.p-now [data-fa="play"]'), 'listen: This week plays the Psalm 56:3 devotion');
   check((await page.$$('[data-ep="-1"]')).length === 0, 'no buttons point at a left-out episode');
@@ -724,7 +725,7 @@ const seriesStub = shippedContent
     check(await f.page.evaluate(() => { const vis = [...document.querySelectorAll('#pFeed .p-slide')].filter((s) => s.offsetParent); return vis.length >= 1 && vis.every((s) => s.classList.contains('s3')); }), 'filters Today: the Reel chip shows only reel cards');
     await f.page.keyboard.press('Shift+Tab'); await f.page.keyboard.press('Shift+Tab'); await f.page.keyboard.press('Enter'); await f.page.waitForTimeout(150);
     check(await f.page.evaluate(() => JSON.parse(sessionStorage.getItem('ll.filters')).today.type === 'All' && document.activeElement.dataset.ftype === 'All'), 'filters: chips work from the keyboard');
-    const rows = await f.page.$$eval('#pEps .p-row', (r) => r.length);
+    const rows = await f.page.$$eval('.v-listen button.p-row[data-ep]', (r) => r.length);
     check(rows > 2 || (await f.page.$$('.p-filter[data-fpage="listen"]')).length === 0, `filters: hidden on a page with ${rows} item(s)`);
     await f.page.evaluate(() => document.querySelector('#app').classList.add('calm'));
     check(await f.page.$eval('.p-filter button', (b) => parseFloat(getComputedStyle(b).transitionDuration) === 0), 'filters: no transitions in calm mode');
