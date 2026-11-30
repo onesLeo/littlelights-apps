@@ -9,10 +9,12 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import vm from 'node:vm';
 import { SEO, renderPage, audioFromPost, devotionFromPost, reelFromPost, playerPoster } from '../lib/head.mjs';
+import { applyShareImage, EMPTY_MANIFEST, jpegDimensions } from '../lib/share-image.mjs';
+import { readFileSync } from 'node:fs';
 
 // Loads js/config.js, js/content.js and js/store.js in a small sandbox, so the build uses the app's own
 // rules (slugs, hidden built-ins, menu settings).
-async function loadScripts(root) {
+export async function loadScripts(root) {
   const ctx = { console, URL, Date, JSON, Math, Promise, setTimeout, clearTimeout, document: { currentScript: null }, localStorage: { getItem: () => null, setItem() {}, removeItem() {} } };
   ctx.window = ctx;
   vm.createContext(ctx);
@@ -154,6 +156,18 @@ export async function contentDate(root) {
   } catch (err) { return ''; }
 }
 
+
+function videoSize(r, root) {
+  const poster = r && r.poster;
+  if (poster && !/^https?:/i.test(poster)) {
+    try {
+      const dims = jpegDimensions(readFileSync(resolve(root, String(poster).replace(/^\//, ''))));
+      if (dims) return dims;
+    } catch (err) { /* use the default 9:16 size */ }
+  }
+  return { width: 1080, height: 1920 };
+}
+
 export async function prerender(root, output, { fetchImpl = fetch, log = console.log } = {}) {
   const scripts = await loadScripts(root);
   // PRERENDER_STUDIO=0 (the tests) builds from js/content.js only, so results don't depend on what is published.
@@ -162,7 +176,16 @@ export async function prerender(root, output, { fetchImpl = fetch, log = console
   const site = siteContent(scripts, data);
   const pages = pageList(site);
   const template = await readFile(resolve(root, 'index.html'), 'utf8');
+  let manifest = EMPTY_MANIFEST;
+  try { manifest = JSON.parse(await readFile(resolve(root, 'media/og/manifest.json'), 'utf8')); }
+  catch (err) { log('prerender: no media/og/manifest.json yet; share images fall back to the site default.'); }
   for (const page of pages) {
+    applyShareImage(page, manifest);
+    if (page.kind === 'reel' && page.item && page.item.src) {
+      const dims = videoSize(page.item, root);
+      page.videoWidth = dims.width;
+      page.videoHeight = dims.height;
+    }
     const file = resolve(output, page.file);
     await mkdir(dirname(file), { recursive: true });
     await writeFile(file, renderPage(template, page));

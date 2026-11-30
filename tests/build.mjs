@@ -37,7 +37,7 @@ for (const page of ['index.html', 'studio/index.html', 'fonts/fonts.css', 'css/a
 check(existsSync(join(dist, 'studio', 'index.html')), 'the Studio is included');
 const redirects = existsSync(join(dist, '_redirects')) ? readFileSync(join(dist, '_redirects'), 'utf8') : '';
 check(/^\/join\s+https:\/\/\S+\s+302$/m.test(redirects), '_redirects is published and /join is a temporary (302) redirect');
-for (const file of ['404.html', '_headers', 'robots.txt', 'sitemap.xml', 'favicon.ico', 'icons/apple-touch-icon.png', 'icons/og-image.png', 'css/404.css']) {
+for (const file of ['404.html', '_headers', 'robots.txt', 'sitemap.xml', 'favicon.ico', 'icons/apple-touch-icon.png', 'icons/og-image.jpg', 'css/404.css']) {
   check(existsSync(join(dist, file)), `${file} is in the build`);
 }
 const missing404 = refs('404.html').filter((f) => !existsSync(join(dist, f)) && !existsSync(join(dist, f + '.html')));
@@ -91,9 +91,12 @@ for (const [file, path] of Object.entries(routes)) {
   titles.add(h.title);
   check(h.canonical === 'https://littlesaltandlight.com' + path && h.ogUrl === h.canonical, `${path}: canonical and og:url point at ${path}`);
   check(!!h.title && h.title.includes('Salt and Light') && h.title.length <= 75 && !!h.desc && h.desc.length >= 50 && h.desc.length <= 160, `${path}: title (${h.title && h.title.length} chars) and description (${h.desc && h.desc.length} chars)`);
-  check(h.ogImage === 'https://littlesaltandlight.com/icons/og-image.png' && h.card === 'summary_large_image' && !!h.ogType, `${path}: share preview (og:image 1200x630, twitter summary_large_image)`);
+  const html = page(file);
+  check(h.card === 'summary_large_image' && !!h.ogType, `${path}: twitter:card is summary_large_image`);
+  check(/^https:\/\/littlesaltandlight\.com\/(icons\/og-image\.jpg|media\/og\/[A-Za-z0-9._-]+\.jpe?g)$/.test(h.ogImage), `${path}: og:image is the site jpeg or a generated 1200x630 card (${h.ogImage})`);
+  check(!/twitter:player/.test(html), `${path}: no twitter:player`);
   check(h.types.includes('WebSite') && h.types.includes('Organization'), `${path}: JSON-LD has WebSite and Organization`);
-  const html = page(file), tab = path === '/' ? 'today' : path.split('/')[1];
+  const tab = path === '/' ? 'today' : path.split('/')[1];
   check(new RegExp(`class="p-view v-${tab}(?: p-one-ep)? on"`).test(html) && (html.match(/class="p-view [^"]* on"/g) || []).length === 1, `${path}: the ${tab} screen is the one shown before scripts run`);
 }
 check(titles.size === Object.keys(routes).length, 'every page has its own title');
@@ -163,6 +166,42 @@ check(existsSync(join(root, 'functions', 'read', '[slug].js')) && existsSync(joi
   check(okPages, 'build: each page inlines the critical CSS, its hash is in the policy, the full stylesheet follows');
   const crit = readFileSync(join(root, 'css', 'critical.css'), 'utf8');
   check(crit.includes(`(${sourceHash()})`), 'css/critical.css matches css/app.css (run npm run critical after changing app.css)');
+}
+
+// Share-preview cards: 1200x630 JPEGs under the WhatsApp 600 KB cap, og:video on watch pages, no player card.
+{
+  const { existsSync, readFileSync, readdirSync, statSync } = await import('node:fs');
+  const { jpegDimensions } = await import('../lib/share-image.mjs');
+  check(existsSync(join(root, 'media/og/manifest.json')), 'media/og/manifest.json is in the repo');
+  const man = JSON.parse(readFileSync(join(root, 'media/og/manifest.json'), 'utf8'));
+  check(man.default === '/icons/og-image.jpg' && man.cards && man.cards['watch:the-whisper'] && man.cards['read:brave'], 'manifest lists the default image, a watch card and a devotion card');
+  const def = readFileSync(join(dist, 'icons/og-image.jpg'));
+  const defDims = jpegDimensions(def);
+  check(defDims && defDims.width === 1200 && defDims.height === 630 && def.length <= 600 * 1024, `default og-image.jpg is 1200x630 and under 600 KB (${def.length} bytes)`);
+  const ogDir = join(dist, 'media', 'og');
+  const jpgs = existsSync(ogDir) ? readdirSync(ogDir).filter((n) => /\.jpe?g$/i.test(n)) : [];
+  let bad = [];
+  for (const n of jpgs) {
+    const buf = readFileSync(join(ogDir, n));
+    const d = jpegDimensions(buf);
+    if (!d || d.width !== 1200 || d.height !== 630 || buf.length > 600 * 1024) bad.push(`${n} ${d && d.width}x${d && d.height} ${buf.length}`);
+  }
+  check(jpgs.length > 0 && bad.length === 0, `every generated card is 1200x630 JPEG <= 600 KB (${jpgs.length} files)`);
+  const whisper = page('watch/the-whisper.html');
+  const wHead = head(whisper);
+  check(wHead.ogImage.includes('/media/og/watch-the-whisper') && wHead.card === 'summary_large_image', '/watch/the-whisper: generated card and summary_large_image');
+  check(/property="og:video" content="https:\/\/media\.littlesaltandlight\.com\/reels\/the-whisper\.[0-9a-f]+\.mp4"/.test(whisper)
+    && whisper.includes('property="og:video:secure_url"')
+    && whisper.includes('property="og:video:type" content="video/mp4"')
+    && whisper.includes('property="og:video:width"')
+    && whisper.includes('property="og:video:height"')
+    && /property="og:video:duration" content="20"/.test(whisper), '/watch/the-whisper: og:video points at the mp4, with type, size and duration');
+  check(!/twitter:player/.test(whisper), '/watch/the-whisper: no twitter:player');
+  const brave = head(page('read/brave.html'));
+  check(brave.ogImage.includes('/media/og/read-brave') && brave.ogType === 'article', '/read/brave: generated title card');
+  const home = head(page('index.html'));
+  const play = head(page('play.html'));
+  check(home.ogImage.endsWith('/icons/og-image.jpg') && play.ogImage.endsWith('/icons/og-image.jpg'), 'home and /play use the site default jpeg');
 }
 console.log(failures ? `\n${failures} build check(s) failed` : '\nAll build checks passed');
 process.exit(failures ? 1 : 0);

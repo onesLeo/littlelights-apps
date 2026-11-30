@@ -45,21 +45,38 @@ res = await postPage(ctx('/watch/a-new-video'), 'reel', fakeFetch);
 html = await res.text();
 check(res.status === 200 && html.includes('<title>A new video · Watch · Salt and Light</title>') && html.includes('"@type":"VideoObject"'), 'a video published after the build gets its page and VideoObject JSON-LD');
 
-check(html.includes('<meta property="og:image" content="https://littlesaltandlight.com/og-image.png">') || /<meta property="og:image" content="[^"]*og-image[^"]*">/.test(html), 'a video without a poster keeps the site share image');
+check(/<meta property="og:image" content="https:\/\/littlesaltandlight\.com\/icons\/og-image\.jpg">/.test(html), 'a video without a generated card uses the site share image, not a poster');
+check(html.includes('twitter:card" content="summary_large_image"') && !/twitter:player/.test(html), 'a new video uses summary_large_image, not a player card');
+check(/property="og:video" content="https:\/\/x\.supabase\.co\/v\.mp4"/.test(html) && html.includes('og:video:type" content="video/mp4"') && html.includes('og:video:width" content="1080"') && html.includes('og:video:height" content="1920"'), 'a new video includes og:video for its mp4');
 check(!/rel="preload" as="image" fetchpriority="high"/.test(html), 'a video without a poster has no poster preload');
 
 res = await postPage(ctx('/watch/a-video-with-a-poster'), 'reel', fakeFetch);
 html = await res.text();
-check(html.includes('<meta property="og:image" content="https://media.example.com/v2-poster.webp">') && html.includes('<meta name="twitter:image" content="https://media.example.com/v2-poster.webp">') && !html.includes('og:image:width'), 'a video with a poster shares it as og:image / twitter:image (any storage host)');
-check(html.includes('"thumbnailUrl":"https://media.example.com/v2-poster.webp"'), 'its VideoObject thumbnailUrl is the poster');
-check(html.includes('<link rel="preload" as="image" fetchpriority="high" href="https://media.example.com/v2-poster.webp">'), 'its poster is preloaded first');
+check(/<meta property="og:image" content="https:\/\/littlesaltandlight\.com\/icons\/og-image\.jpg">/.test(html) && html.includes('twitter:image" content="https://littlesaltandlight.com/icons/og-image.jpg"'), 'a video with only a 9:16 poster (no generated card) falls back to the site share image');
+check(html.includes('"thumbnailUrl":"https://media.example.com/v2-poster.webp"'), 'its VideoObject thumbnailUrl is still the poster');
+check(html.includes('<link rel="preload" as="image" fetchpriority="high" href="https://media.example.com/v2-poster.webp">'), 'its poster is preloaded first for the on-site player');
+check(/property="og:video" content="https:\/\/media\.example\.com\/v2\.mp4"/.test(html) && html.includes('og:video:secure_url'), 'a video with a poster still has og:video for the mp4');
+
+// A generated card in the build's manifest is used when the function can read it from ASSETS.
+{
+  const card = 'https://littlesaltandlight.com/media/og/watch-a-video-with-a-poster.abc123.jpg';
+  const manifest = { default: '/icons/og-image.jpg', cards: { 'watch:a-video-with-a-poster': { path: '/media/og/watch-a-video-with-a-poster.abc123.jpg', width: 1200, height: 630, type: 'image/jpeg', alt: 'A video with a poster' } } };
+  const mctx = ctx('/watch/a-video-with-a-poster');
+  mctx.env = { ASSETS: { fetch: async (u) => {
+    if (new URL(u).pathname === '/media/og/manifest.json') return new Response(JSON.stringify(manifest), { headers: { 'content-type': 'application/json' } });
+    return new Response(shell, { status: 200, headers: { 'content-type': 'text/html', 'content-security-policy': "default-src 'self'" } });
+  } } };
+  res = await postPage(mctx, 'reel', fakeFetch);
+  html = await res.text();
+  check(html.includes('property="og:image" content="' + card + '"') && html.includes('twitter:image" content="' + card + '"') && html.includes('og:image:width" content="1200"') && html.includes('og:image:height" content="630"'), 'a generated card in the manifest is used as og:image / twitter:image');
+}
 
 // /listen/<slug>: a bedtime story that went live after the build (e.g. Elijah at 00:00 SGT, before the 05:00 rebuild).
 {
   const listenShell = readFileSync(new URL('../index.html', import.meta.url), 'utf8').replace('class="p-view v-today on"', 'class="p-view v-today"').replace('class="p-view v-listen"', 'class="p-view v-listen on"').replace('<div class="p-head glass glass--bar"><h2>Listen</h2>', '<div class="p-head glass glass--bar"><h1>Listen</h1>');
   posts.push({ id: 36, type: 'story', status: 'scheduled', publish_at: '2026-11-03T16:00:00Z', title: 'Elijah and the Still Small Voice', slug: 'elijah-still-small-voice-bedtime-story', media_url: 'https://media.littlesaltandlight.com/audio/elijah-still-small-voice.0d7d251e.mp3?v=2',
     fields: { series: 'Bedtime Bible Stories for Kids', episode: 2, narrator: 'Mr. Ginting', desc: 'A calm bedtime Bible story.', seconds: 257.98, story: 'Para one.\n\nPara two.', prayer: 'Dear God. Amen.', goodnight: 'Night.', verse: 'In peace.', ref: 'Psalm 4:8', translation: 'WEBBE', questions: 'A?\nB?\nC?', timings: 'media/audio/elijah-still-small-voice-timings.json' } });
-  const lctx = { ...ctx('/listen/elijah-still-small-voice-bedtime-story'), env: { ASSETS: { fetch: async (u) => { check(new URL(u).pathname === '/listen', 'the story page is built on the /listen shell'); return new Response(listenShell, { status: 200, headers: { 'content-type': 'text/html' } }); } } } };
+  const lctx = { ...ctx('/listen/elijah-still-small-voice-bedtime-story'), env: { ASSETS: { fetch: async (u) => { const path = new URL(u).pathname; if (path === '/media/og/manifest.json') return new Response('{}', { status: 404, headers: { 'content-type': 'application/json' } }); check(path === '/listen', 'the story page is built on the /listen shell'); return new Response(listenShell, { status: 200, headers: { 'content-type': 'text/html' } }); } } } };
   res = await postPage(lctx, 'story', fakeFetch);
   html = await res.text();
   check(res.status === 200 && html.includes('<link rel="canonical" href="https://littlesaltandlight.com/listen/elijah-still-small-voice-bedtime-story">') && /id="pEpisode"[^>]*data-slug="elijah-still-small-voice-bedtime-story"/.test(html) && html.includes('Para two.') && html.includes('data-ra="story-1"'), 'a bedtime story live after the build gets its page, canonical, text and read-along hooks');

@@ -32,7 +32,7 @@ check(fields.caption.includes('"Where am I?" Ema looks around — sandals, sheep
 check(!/Friday|Saturday|YouTube|#Shorts|\?src=yt|Full film/i.test(fields.caption), 'seed: caption has no Friday/Saturday teaser, YouTube or hashtag lines');
 check(!(await readFile(new URL('supabase/seed/20261108_a29_ep3_where_am_i_reel.sql', root), 'utf8')).includes('27b7520c'), 'does not edit the older ep3 seed');
 check(!(await readFile(new URL('supabase/seed/20261108_a29_ep4_who_walks_at_the_back_reel.sql', root), 'utf8')).includes('27b7520c'), 'does not edit the older ep4 seed');
-check(/const VERSION = 'll-v117'/.test(await readFile(new URL('sw.js', root), 'utf8')), 'service worker cache bumped to ll-v117');
+check(/const VERSION = 'll-v118'/.test(await readFile(new URL('sw.js', root), 'utf8')), 'service worker cache bumped to ll-v118');
 
 async function head(url) {
   const res = await fetch(url, { method: 'HEAD' });
@@ -99,8 +99,9 @@ check(!(await readFile(new URL('js/content.js', root), 'utf8')).includes(SLUG), 
         env: { ASSETS: { fetch: async () => new Response(shell, { status: 200, headers: { 'content-type': 'text/html' } }) } } }, 'reel', fake);
       const html = await res.text();
       check(res.status === 200 && html.includes(TITLE + ' · Watch · Salt and Light'), 'edge page: search title after 19:00 WITA');
-      check(html.includes('property="og:image" content="' + POSTER + '"'), 'edge page: og:image is the R2 9:16 poster');
-      check(html.includes(MP4) && html.includes(POSTER), 'edge page: R2 video and poster URLs are in the HTML');
+      check(html.includes('property="og:image" content="https://littlesaltandlight.com/icons/og-image.jpg"'), 'edge page: og:image is the site 1200x630 card (no generated card in this test\'s assets)');
+      check(html.includes('property="og:video" content="' + MP4 + '"') && html.includes('og:video:type" content="video/mp4"'), 'edge page: og:video points at the R2 mp4');
+      check(html.includes(MP4) && html.includes(POSTER), 'edge page: R2 video and poster URLs are in the HTML (player / JSON-LD)');
       check(html.includes('sandals, sheep, golden hills') && html.includes('walks at the back with him') && !/Friday|Saturday|#Shorts/i.test(html), 'edge page: teaser-free caption text is in the HTML');
     } finally { restore(); }
   }
