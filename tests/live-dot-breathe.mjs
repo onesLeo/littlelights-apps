@@ -2,6 +2,7 @@
 // calm mode and with prefers-reduced-motion. Run: npm test
 import { readFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
+import '../tests/support/no-live-db.mjs';
 import { chromium } from 'playwright';
 import { serve } from '../scripts/serve.mjs';
 

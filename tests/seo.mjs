@@ -1,6 +1,7 @@
 // Clean addresses test: the built site (dist/, served the way Cloudflare Pages serves it) answers each
 // address with its own page, old #links move to the new paths, and the head follows the screen.
 // Run: npm test   (builds dist/ first, from js/content.js only)
+import '../tests/support/no-live-db.mjs';
 import { chromium } from 'playwright';
 import { execFileSync } from 'node:child_process';
 import { serve } from '../scripts/serve.mjs';
@@ -23,6 +24,8 @@ const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
 await context.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
 await context.route('**/js/config.js', (r) => r.fulfill({ contentType: 'text/javascript', body: 'window.LL_CONFIG = {};' }));
+// The menu settings are answered here (this test used to read them from the live database): Verses is “coming soon”.
+await context.route('**/rest/v1/site_settings?**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ key: 'nav', value: { menus: { watch: 'on', listen: 'on', read: 'on', verses: 'coming_soon', play: 'on' }, message: 'This feature is coming soon! We’re still getting it ready for you.' } }]) }));
 const page = await context.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));

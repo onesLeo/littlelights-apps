@@ -1,6 +1,7 @@
 // Studio test (local mode): sign in, write, validate, upload, publish, schedule,
 // manage the team, then check the posts appear in the app.
 // Run: npm test   (screenshots go to test-results/)
+import '../tests/support/no-live-db.mjs';
 import { chromium } from 'playwright';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { serve } from '../scripts/serve.mjs';

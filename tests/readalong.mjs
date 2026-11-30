@@ -3,6 +3,7 @@
 // day and night, calm mode has no fades, and missing or wrong timings leave plain text. Also: the stub
 // timings match js/content.js, sw.js caches the file, and nothing but this site is fetched.
 // Run: npm test   (builds dist/ first)
+import '../tests/support/no-live-db.mjs';
 import { chromium } from 'playwright';
 import vm from 'node:vm';
 import { readFile } from 'node:fs/promises';

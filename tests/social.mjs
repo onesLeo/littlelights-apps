@@ -2,6 +2,7 @@
 // links (new tab, rel="noopener noreferrer"), inline SVG icons, no third-party scripts or embeds. Shown on Today
 // (phone footer, computer side column), at the end of bedtime story pages and at the end of a reel; never in the Studio.
 // Site footer (footerHtml) in styles B and C. AA contrast in day and night. Screenshots go to SHOTS (default test-results/). Run: npm test
+import '../tests/support/no-live-db.mjs';
 import { chromium } from 'playwright';
 import { readFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -78,8 +79,9 @@ try {
       await page.$eval(s, (e) => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(150);
       await page.screenshot({ path: join(SHOTS, `social-story-${vp}-${mode}.png`) });
     }
-    await page.goto(base + '#watch'); await page.waitForSelector('#app[data-ready]');
-    await page.click('.p-whero'); await page.waitForTimeout(400); await page.click('#pSeries .p-ep'); await page.waitForTimeout(500); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(400);
+    // A built-in reel played to its end (this used to open whatever Studio series the live database featured).
+    await page.goto(base + '/watch/the-last-straw'); await page.waitForSelector('#app[data-ready]'); await page.waitForTimeout(500);
+    await page.evaluate(() => { const st = window.LL_reel.state(); window.LL_reel.seek(st.dur + 1); }); await page.waitForTimeout(1500);
     const r = await page.$eval('.p-reel.on .p-rend', (e) => !e.hidden && !!e.querySelector('.p-follow.in-reel') && e.querySelectorAll('.p-follow-a').length === 3 && !e.querySelector('.p-follow-sub')).catch(() => false);
     check(r, `${vp}: reel end screen has the small Instagram, TikTok and YouTube links`);
     await page.screenshot({ path: join(SHOTS, `social-reel-${vp}.png`) });

@@ -1,4 +1,5 @@
 // Renders the PNG app icons and favicon.ico from the SVG sources. Run: npm run icons   (needs Playwright's Chromium: npx playwright install chromium)
+import '../tests/support/no-live-db.mjs';
 import { chromium } from 'playwright';
 import { readFileSync, writeFileSync } from 'node:fs';
 

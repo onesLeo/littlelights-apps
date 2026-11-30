@@ -2,6 +2,7 @@
 // waiting/stalled shows a calm spinner, an error offers "Try again", only the current and next reel
 // preload metadata, the Watch gallery never uses a <video>, and the desktop book art uses the poster.
 // Run: npm test
+import '../tests/support/no-live-db.mjs';
 import { chromium } from 'playwright';
 import { readFileSync } from 'node:fs';
 import { serve } from '../scripts/serve.mjs';
@@ -247,7 +248,7 @@ for (const [label, opts, init] of [['reduced motion', { ...phone, reducedMotion:
     await context.close();
   }
 }
-check(/const VERSION = 'll-v118'/.test(readFileSync(new URL('../sw.js', import.meta.url), 'utf8')), 'service worker cache bumped to ll-v118');
+check(/const VERSION = 'll-v120'/.test(readFileSync(new URL('../sw.js', import.meta.url), 'utf8')), 'service worker cache bumped to ll-v120');
 await browser.close(); server.close();
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll video playback checks passed');
 process.exit(failures ? 1 : 0);

@@ -2,7 +2,7 @@
 // Anonymous increment for Studio Insights (and public love totals). The browser calls this
 // same-origin endpoint so we can cap how often one connection increments a single post, without
 // writing an IP or any other visitor data to the database. The cap lives in the Cache API for
-// one hour, then disappears. Previews and any host other than littlesaltandlight.com are
+// one hour, then disappears. Previews and any host other than littlesaltandlight.com (www too) are
 // accepted (204) but not counted, so a preview never changes the live totals.
 // Best time to post: the same call also adds 1 to an hourly bucket (post, UTC day, UTC hour, two-letter country
 // from Cloudflare, event) through the three-argument increment_post_stat. No IP, cookie or id is stored.
@@ -18,8 +18,9 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'private, no-store' }
 });
 
+// Only the live site counts. localhost (wrangler pages dev, a test server) is NOT accepted: it would write to the live database.
 function allowedHost(host) {
-  return host === 'littlesaltandlight.com' || host === 'localhost' || host === '127.0.0.1';
+  return host === 'littlesaltandlight.com' || host === 'www.littlesaltandlight.com';
 }
 
 // Two-letter country code Cloudflare worked out for the connection ('XX' when unknown, Tor, or anything odd).

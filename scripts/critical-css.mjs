@@ -18,6 +18,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
+import '../tests/support/no-live-db.mjs';
 import { chromium } from 'playwright';
 import { serve } from './serve.mjs';
 

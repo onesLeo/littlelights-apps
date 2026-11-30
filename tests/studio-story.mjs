@@ -2,6 +2,7 @@
 // over 5 MB with its length read, timings JSON validation, cover image size, the SGT publish date, the guide
 // section, and a phone-width layout without sideways scrolling.
 // Run: npm test   (screenshots go to test-results/)
+import '../tests/support/no-live-db.mjs';
 import { chromium } from 'playwright';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { serve } from '../scripts/serve.mjs';

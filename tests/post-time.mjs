@@ -4,6 +4,7 @@
 import { readFile, mkdir } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
+import '../tests/support/no-live-db.mjs';
 import { chromium } from 'playwright';
 import { serve } from '../scripts/serve.mjs';
 import * as stat from '../functions/api/stat.js';
@@ -235,7 +236,7 @@ async function devotionRun({ viewport, hidden = false, abort = false, label }) {
   await page.clock.install();
   await page.goto(pbase + '/read/brave'); await page.waitForSelector('#app[data-ready]'); await page.waitForSelector('#pArticle.on');
   await page.clock.runFor(21000); await page.waitForTimeout(300);
-  check(rpcs.filter((b) => b.p_event === 'read_end').length === 1, 'fallback: if /api/stat doesn’t exist (404) the older database call still counts once');
+  check(rpcs.length === 0, 'fallback: on a test/local server a missing /api/stat (404) no longer falls back to the live database (the direct call exists only on the live site; tests/no-live-db.mjs covers it)');
   await context.close();
 }
 

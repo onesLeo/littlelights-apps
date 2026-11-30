@@ -3,6 +3,7 @@
 // or fallback blocks it), and the caption text stays AA over the brightest real frames of
 // the-whisper reel video, now on R2 (tests/fixtures/whisper-frame-*.jpg, extracted with ffmpeg).
 // Run: npm test
+import '../tests/support/no-live-db.mjs';
 import { chromium } from 'playwright';
 import { readFile } from 'node:fs/promises';
 import { serve } from '../scripts/serve.mjs';

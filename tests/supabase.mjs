@@ -1,6 +1,7 @@
 // Supabase requests test: what the data layer (js/store.js) actually sends to the database when a
 // post is created, updated and deleted. Supabase is faked, so the real database is never used.
 // Run: npm test
+import '../tests/support/no-live-db.mjs';
 import { chromium } from 'playwright';
 import { serve } from '../scripts/serve.mjs';
 
