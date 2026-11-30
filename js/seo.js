@@ -9,7 +9,7 @@
   var SITE = 'https://littlesaltandlight.com';
   var NAME = 'Salt and Light';
   var TAGLINE = 'Bible devotions, stories & audio for families';
-  var IMAGE = SITE + '/icons/og-image.png';
+  var IMAGE = SITE + '/icons/og-image.jpg';
   var PAGES = {
     today: { path: '/', title: NAME + ' — ' + TAGLINE,
       desc: 'Gentle encouragement for families: short Bible devotions, prayers to listen to, Bible story videos and a free Bible game for ages 5–8.' },
@@ -74,13 +74,14 @@
     if (parts[0] === 'read' && parts[1]) return '/read/' + parts[1];
     return path(parts[0]);
   }
-  // Share image for a video: a Studio poster (a full storage URL on any host). Built-in reels (site paths,
-  // portrait) and posts without a poster keep the 1200x630 site image.
+  // Share image for a video used to be a Studio poster. Those files are 9:16 and crop badly on
+  // wide cards, so watch pages now use a generated 1200x630 card (lib/share-image.mjs) or the
+  // site default. posterImage is kept for any caller that still wants the raw poster URL.
   function posterImage(u) { u = String(u || ''); return /^https:\/\//i.test(u) ? u : ''; }
   // Head values for a screen. kind: 'page' | 'devotion' | 'reel' | 'series'.
   function meta(kind, x) {
     if (kind === 'devotion') return { path: path('read', x.slug), title: x.title + ' · ' + NAME, desc: clip(x.teaser || x.html || x.title), type: 'article' };
-    if (kind === 'reel') return { path: path('watch', reelSlug(x)), title: x.title + ' · Watch · ' + NAME, desc: clip(x.caption || x.topic || PAGES.watch.desc), type: 'video.other', image: x.src ? posterImage(x.poster) : '' };
+    if (kind === 'reel') return { path: path('watch', reelSlug(x)), title: x.title + ' · Watch · ' + NAME, desc: clip(x.caption || x.topic || PAGES.watch.desc), type: 'video.other' };
     if (kind === 'story') return { path: path('listen', x.slug), title: (x.seoTitle || x.title) + ' · ' + NAME, desc: clip(x.desc || x.title), type: 'article', image: storyImage(x), imageWidth: x.image ? x.imageWidth : 0, imageHeight: x.image ? x.imageHeight : 0, imageAlt: x.image ? x.title + ', ' + (x.series || 'bedtime Bible story') : '' };
     if (kind === 'series') return { path: path('series', slugify(x.series)), title: x.series + ' · Bible story series · ' + NAME, desc: clip(x.desc || PAGES.watch.desc), type: 'website' };
     var p = PAGES[x] || PAGES.today;

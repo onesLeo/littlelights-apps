@@ -38,6 +38,6 @@ sizes.forEach((size, i) => {
 });
 writeFileSync('favicon.ico', Buffer.concat([header, ...pngs]));
 
-// The social sharing image (icons/og-image.png) is made by scripts/render-og.mjs (npm run og).
+// The social sharing image (icons/og-image.jpg) is made by scripts/render-og.mjs (npm run og).
 await browser.close();
 console.log('icons and favicon.ico rendered');

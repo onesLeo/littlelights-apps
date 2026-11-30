@@ -99,8 +99,9 @@ check(!(await readFile(new URL('js/content.js', root), 'utf8')).includes(SLUG), 
         env: { ASSETS: { fetch: async () => new Response(shell, { status: 200, headers: { 'content-type': 'text/html' } }) } } }, 'reel', fake);
       const html = await res.text();
       check(res.status === 200 && html.includes(TITLE + ' · Watch · Salt and Light'), 'edge page: search title after 19:00 WITA');
-      check(html.includes('property="og:image" content="' + POSTER + '"'), 'edge page: og:image is the R2 9:16 poster');
-      check(html.includes(MP4) && html.includes(POSTER), 'edge page: R2 video and poster URLs are in the HTML');
+      check(html.includes('property="og:image" content="https://littlesaltandlight.com/icons/og-image.jpg"'), 'edge page: og:image is the site 1200x630 card (no generated card in this test\'s assets)');
+      check(html.includes('property="og:video" content="' + MP4 + '"') && html.includes('og:video:type" content="video/mp4"'), 'edge page: og:video points at the R2 mp4');
+      check(html.includes(MP4) && html.includes(POSTER), 'edge page: R2 video and poster URLs are in the HTML (player / JSON-LD)');
       check(html.includes('sandals, sheep, golden hills') && html.includes('walks at the back with him') && !/Friday|Saturday|#Shorts/i.test(html), 'edge page: teaser-free caption text is in the HTML');
     } finally { restore(); }
   }
