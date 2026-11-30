@@ -925,6 +925,90 @@ function wordmark(id) { return '<span class="wm" role="img" aria-label="Salt and
     var ok = v.lcp > 2500 || (v.inp != null && v.inp > 200) || (v.cls != null && v.cls > 0.1);
     return slow ? ['ins-poor', 'Slow', 'Pages take a while to appear on many phones.'] : ok ? ['ins-ok', 'OK', 'Pages load fine, with a little room to improve.'] : ['ins-good', 'Fast', 'Pages open quickly for most visitors.'];
   }
+  // ---------- Insights: best time to post (hourly counts, js/post-time.js, functions/api/timing.js) ----------
+  // Anonymous counts only: page loads per UTC hour from Cloudflare (copied nightly), and plays / reads per UTC hour from
+  // /api/stat. Shown as a weekday × hour heatmap in WITA, WIB or US Eastern, plus each post's first 48 hours.
+  function loadTiming() {
+    state.timing = { loading: true, zone: (state.timing && state.timing.zone) || 'wita', metric: (state.timing && state.timing.metric) || 'views' };
+    var keep = state.timing;
+    S.accessToken().then(function (token) {
+      if (!token) return { status: 0, body: null };
+      return fetch('/api/timing', { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store' })
+        .then(function (r) { return r.json().catch(function () { return null; }).then(function (b) { return { status: r.status, body: b }; }); });
+    }).then(function (res) {
+      keep.loading = false;
+      if (res.body && res.status === 200) keep.data = res.body; else keep.unavailable = true;
+      if (state.view === 'insights') render();
+    }).catch(function () { keep.loading = false; keep.unavailable = true; if (state.view === 'insights') render(); });
+  }
+  var T_UNITS = { views: ['page view', 'page views'], plays: ['play', 'plays'], reads: ['read to the end', 'reads to the end'] };
+  function tNum(n, unit) { var u = T_UNITS[unit]; return n.toLocaleString() + ' ' + (n === 1 ? u[0] : u[1]); }
+  // Heatmap cell colours come from fixed pairs in studio.css (hl1 … hl5), checked for AA contrast in tests/post-time.mjs.
+  function heatTable(H, zone, metric) {
+    var P = window.LL_PT, z = P.zone(zone), hours = [], d, h;
+    for (h = 0; h < 24; h++) hours.push('<th scope="col" class="hh">' + (h < 10 ? '0' : '') + h + '</th>');
+    var body = H.grid.map(function (row, di) {
+      return '<tr><th scope="row" class="hd">' + P.DAYS[di] + '</th>' + row.map(function (n, hi) {
+        var lv = P.level(n, H.max), t = P.DAYS[di] + ' ' + (hi < 10 ? '0' : '') + hi + ':00 ' + z.short + ': ' + tNum(n, metric);
+        return '<td class="hl hl' + lv + '" title="' + esc(t) + '">' + (n ? n : '') + (n ? '<span class="sr"> ' + esc(t) + '</span>' : '') + '</td>';
+      }).join('') + '</tr>';
+    }).join('');
+    return '<div class="heatwrap" role="region" tabindex="0" aria-label="Heatmap of ' + esc(T_UNITS[metric][1]) + ' by weekday and hour in ' + esc(z.label) + '. Scrolls sideways on small screens.">' +
+      '<table class="heat"><caption class="sr">' + esc(T_UNITS[metric][1]) + ' by weekday and hour, ' + esc(z.label) + '</caption><thead><tr><td class="hc"></td>' + hours.join('') + '</tr></thead><tbody>' + body + '</tbody></table></div>' +
+      '<p class="heatkey" aria-hidden="true"><span>Fewer</span>' + [0, 1, 2, 3, 4, 5].map(function (l) { return '<i class="hl hl' + l + '"></i>'; }).join('') + '<span>More</span></p>';
+  }
+  function postTimingRows() {
+    var P = window.LL_PT, now = Date.now(), out = [];
+    var kindOf = { reel: 'reel', devotion: 'devotion', audio: 'audio', verse: 'verse', story: 'story' };
+    (state.posts || []).forEach(function (p) {
+      if (!kindOf[p.type] || !p.publish_at || (p.status !== 'published' && p.status !== 'scheduled')) return;
+      var ms = Date.parse(p.publish_at); if (isNaN(ms) || ms > now) return;
+      var keys = {}; [p.slug, S.slugify(p.title || '')].forEach(function (k) { if (k) keys[p.type + ':' + k] = 1; });
+      out.push({ keys: Object.keys(keys), title: p.title || p.slug, kind: p.type, publishAt: ms });
+    });
+    return out;
+  }
+  function timingPanel(days) {
+    var P = window.LL_PT, T = state.timing || {}, zone = T.zone || 'wita', metric = T.metric || 'views';
+    var head = '<section class="ipanel" id="insTiming"><h3>Best time to post</h3><p class="ihint">When people open pages, press play and read a devotion to the end, by day of the week and hour. Counts only, no names or personal data.</p>';
+    if (!P) return head + '<p class="iempty">This part of the Studio didn’t load. Refresh the page.</p></section>';
+    if (T.loading || !state.timing) return head + '<p class="iempty">Counting by hour…</p></section>';
+    var D = T.data || null;
+    var controls = '<div class="tcontrols"><div class="chips" role="group" aria-label="Time zone">' + P.ZONES.map(function (z) {
+        return '<button class="chip' + (zone === z.id ? ' on' : '') + '" type="button" data-tzone="' + z.id + '" aria-pressed="' + (zone === z.id) + '">' + esc(z.label) + '</button>'; }).join('') + '</div>' +
+      '<div class="chips" role="group" aria-label="What to count">' + [['views', 'Page views'], ['plays', 'Plays'], ['reads', 'Read to the end']].map(function (m) {
+        return '<button class="chip' + (metric === m[0] ? ' on' : '') + '" type="button" data-tmetric="' + m[0] + '" aria-pressed="' + (metric === m[0]) + '">' + m[1] + '</button>'; }).join('') + '</div></div>';
+    if (T.unavailable || !D) return head + controls + '<p class="iempty">Hourly counts aren’t available on this address yet. They appear here once the database update for them is applied.</p></section>';
+    var now = D.now || Date.now(), rows, missing = false;
+    if (metric === 'views') { missing = D.pages === null; rows = P.pageRows(D.pages); } else { missing = D.events === null; rows = P.eventRows(D.events, metric); }
+    rows = P.lastDays(rows, days, now);
+    var H = P.heatmap(rows, zone), z = P.zone(zone), map, note;
+    if (missing) {
+      note = '<p class="iempty" id="timingNote">Hourly counts haven’t started yet: the database update for them isn’t applied. Not enough data yet: 0 ' + T_UNITS[metric][1] + ', need ~' + P.NEED_PER_BAND + ' per band.</p>';
+      map = heatTable(H, zone, metric);
+    } else if (!H.enough) {
+      note = '<p class="iempty" id="timingNote" role="status">Not enough data yet: ' + tNum(H.total, metric) + ' in the last ' + days + ' days, need ~' + P.NEED_PER_BAND + ' per band (four six-hour bands, about ' + P.NEED_TOTAL + ' in all). ' +
+        (metric === 'views' ? 'Page counts are saved once a night.' : '') + (H.total ? ' The map below is only a rough hint.' : '') + '</p>';
+      map = heatTable(H, zone, metric);
+    } else {
+      var hrs = H.topHours.map(function (x) { return (x.hour < 10 ? '0' : '') + x.hour + ':00'; }).join(', ');
+      note = '<p class="tsum" id="timingNote" role="status">Busiest six-hour band: <b>' + P.BANDS[H.topBand][2].replace('–', '–') + ' ' + esc(z.short) + '</b> · busiest day: <b>' + P.DAYS[H.topDay] + '</b> · busiest hours: <b>' + hrs + '</b> (' + tNum(H.total, metric) + ' in the last ' + days + ' days). Posts need a few weeks of data before a pattern is trustworthy.</p>';
+      map = heatTable(H, zone, metric);
+    }
+    var f = P.first48(postTimingRows(), D.events || [], D.daily || [], now);
+    var total48 = f.reduce(function (n, r) { return n + r.engagement; }, 0), anyApprox = f.some(function (r) { return r.approx; });
+    var tbl;
+    if (!f.length) tbl = '<p class="iempty">No published posts with a publish time yet.</p>';
+    else tbl = '<div class="heatwrap" role="region" tabindex="0" aria-label="First 48 hours of each post. Scrolls sideways on small screens."><table class="t48"><caption class="sr">Publish time against the first 48 hours of plays, reads, loves and shares</caption>' +
+      '<thead><tr><th scope="col">Post</th><th scope="col">Published (' + esc(z.short) + ')</th><th scope="col" class="num">Plays</th><th scope="col" class="num">Read to end</th><th scope="col" class="num">Loves</th><th scope="col" class="num">Shares</th><th scope="col" class="num">First 48 h</th></tr></thead><tbody>' +
+      f.slice(0, 20).map(function (r) {
+        var flag = (r.complete ? '' : ' <small class="soon">so far (' + r.hoursSince + ' h)</small>') + (r.approx ? ' <small class="soon">by UTC day, approx.</small>' : '');
+        return '<tr><th scope="row"><b>' + esc(r.title) + '</b><small>' + esc(r.kind) + '</small></th><td>' + esc(P.when(r.publishAt, zone)) + '</td><td class="num">' + r.plays + '</td><td class="num">' + r.reads + '</td><td class="num">' + r.loves + '</td><td class="num">' + r.shares + '</td><td class="num"><b>' + r.engagement + '</b>' + flag + '</td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      '<p class="ihint small">Plays, reads, loves and shares counted from the hour a post went live, for 48 hours. Anything counted before it was published is left out' + (anyApprox ? '; older posts can only be counted by whole UTC days, so they are approximate' : '') + '.' +
+      (total48 < 50 ? ' <b>Not enough data yet:</b> ' + total48 + ' events across all posts, so differences between posts are mostly chance.' : '') + '</p>';
+    return head + controls + note + map + '<h4 class="t48h">First 48 hours of each post</h4>' + tbl + '</section>';
+  }
   function insightsView() {
     var I = state.insights || { loading: true, days: 7 }, days = I.days || 7;
     var head = '<div class="top"><div><h2>Insights' + help('insights') + '</h2><p>How families are finding and enjoying Salt and Light. Counts only — no names, no personal data.</p>' + nocountBox() + '</div>' +
@@ -996,7 +1080,7 @@ function wordmark(id) { return '<span class="wm" role="img" aria-label="Salt and
         '<p class="ihint small"><b>Direct</b> means a typed address, a bookmark, or a link from an app like WhatsApp that doesn’t say where it came from.</p></section>' +
       (pagesList.length ? '<section class="ipanel"><h3>Most visited pages</h3><p class="ihint">Main pages of the site, not single posts.</p>' + bars(pagesList, pageLabel, null, '') + '</section>' : '') +
       speedPanel(I.vitals) + '</div>';
-    return head + notice + cards + chart + top + where + tapsPanel(plays, days) + downloadsPanel(I.downloads, days);
+    return head + notice + cards + chart + top + timingPanel(days) + where + tapsPanel(plays, days) + downloadsPanel(I.downloads, days);
   }
   function tapsPanel(plays, days) {
     var items = [], saves = 0;
@@ -1058,7 +1142,7 @@ function wordmark(id) { return '<span class="wm" role="img" aria-label="Salt and
     });
   }
   function refreshPreview() { var pv = document.getElementById('preview'); if (pv && state.editing) { pv.innerHTML = preview(state.editing); resolveMediaElements(); } }
-  function go(view) { if (view === 'insights' && !state.insights) loadInsights(30); state.view = view; state.editing = null; state.errors = {}; state.confirmDelete = false; render(); window.scrollTo(0, 0); }
+  function go(view) { if (view === 'insights' && !state.insights) loadInsights(30); if (view === 'insights' && !(state.timing && (state.timing.data || state.timing.loading))) loadTiming(); state.view = view; state.editing = null; state.errors = {}; state.confirmDelete = false; render(); window.scrollTo(0, 0); }
 
   // ---------- validation and saving ----------
   function validate(p, publishing) {
@@ -1529,6 +1613,7 @@ function wordmark(id) { return '<span class="wm" role="img" aria-label="Salt and
     else if (b.id === 'fpUse') useFrame();
     else if (b.id === 'fpCancel') { state.framePick = false; state.frameAt = null; render(); var pf = document.getElementById('posterFrame'); if (pf) pf.focus(); }
     else if (d.days) loadInsights(+d.days);
+    else if (d.tzone || d.tmetric) { state.timing = state.timing || {}; if (d.tzone) state.timing.zone = d.tzone; if (d.tmetric) state.timing.metric = d.tmetric; render(); var tb = root.querySelector(d.tzone ? '[data-tzone="' + d.tzone + '"]' : '[data-tmetric="' + d.tmetric + '"]'); if (tb) tb.focus(); }
     else if (d.view) { state.pwOpen = false; if (d.guide) state.guideAt = d.guide; go(d.view); if (state.guideAt) render(); }
     else if (d.bfilter) { state.builtinFilter = d.bfilter; render(); var bfb = root.querySelector('[data-bfilter="' + d.bfilter + '"]'); if (bfb) bfb.focus(); }
     else if (d.filter) { state.filter = d.filter; state.limit = PAGE_SIZE; render(); }

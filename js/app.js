@@ -1449,14 +1449,16 @@
         }).catch(function () {});
       } catch (x) {}
     };
-    // Prefer same-origin /api/stat (rate-limited, and previews are ignored). If the function is
-    // missing (local tests, an older preview), fall back to the RPC so counts still work.
+    // Prefer same-origin /api/stat (rate-limited, adds the hourly bucket, and previews are ignored). Only if the
+    // function is missing (404/405: local tests, an older preview) is the RPC used instead, so counts still work.
+    // A network error is NOT retried through the RPC: the first request may already have been recorded, and a
+    // second one would count the same play twice. Losing one count when the network drops is the safer error.
     try {
       fetch('/api/stat', {
         method: 'POST', keepalive: location.hostname === 'littlesaltandlight.com', credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ post_id: kind + ':' + k, event: ev })
-      }).then(function (r) { if (!r || r.status === 404 || r.status === 405) rpc(); }).catch(rpc);
+      }).then(function (r) { if (!r || r.status === 404 || r.status === 405) rpc(); }).catch(function () {});
     } catch (x) { rpc(); }
   }
   window.LL_countEvent = countEvent;
@@ -1873,17 +1875,34 @@
     a.scrollTop = 0;
     paintLove(a);
     readSlug = d.slug;
-    setTimeout(function () { if (readSlug === d.slug && a.scrollHeight <= a.clientHeight + 80) countEvent('devotion', d.slug, 'read_end'); }, 4000);
+    startReading(a, d.slug);
     if (SEO) setHead(SEO.meta('devotion', d));
   }
-  // read_end: the reader scrolled to the end of the devotion (counted once per page load).
-  var readSlug = '';
-  $('#pArticle').addEventListener('scroll', function () {
-    var a = this;
-    if (readSlug && a.classList.contains('on') && a.scrollTop + a.clientHeight >= a.scrollHeight - 80) countEvent('devotion', readSlug, 'read_end');
-  }, { passive: true });
+  // read_end = the devotion was really read, counted once per page load. Time only adds up while the devotion is open
+  // AND the tab is visible, so a page left open in the background never counts. A short devotion that needs no
+  // scrolling counts after 20 s; a longer one when the reader has scrolled to the end and has spent at least 12 s on it
+  // (scrolling straight to the bottom doesn't count). Nothing is stored for this: the timer lives in memory only.
+  var readSlug = '', READ_SHORT_MS = 20000, READ_END_MIN_MS = 12000, readDwell = 0, readTimer = 0;
+  function readReached(a) {
+    if (!readSlug || !a.classList.contains('on')) return;
+    var needsScroll = a.scrollHeight > a.clientHeight + 80, atEnd = a.scrollTop + a.clientHeight >= a.scrollHeight - 80;
+    if (needsScroll ? atEnd && readDwell >= READ_END_MIN_MS : readDwell >= READ_SHORT_MS) {
+      countEvent('devotion', readSlug, 'read_end');
+      stopReading();
+    }
+  }
+  function stopReading() { if (readTimer) clearInterval(readTimer); readTimer = 0; }
+  function startReading(a, slug) {
+    stopReading(); readDwell = 0;
+    readTimer = setInterval(function () {
+      if (readSlug !== slug || !a.classList.contains('on')) { stopReading(); return; }
+      if (document.visibilityState !== 'visible') return;
+      readDwell += 1000; readReached(a);
+    }, 1000);
+  }
+  $('#pArticle').addEventListener('scroll', function () { readReached(this); }, { passive: true });
   function closeArticle() {
-    readSlug = '';
+    readSlug = ''; stopReading();
     $('#pArticle').classList.remove('on');
     if (SEO && location.pathname.indexOf('/read/') === 0) setPath('/read', true);
     pageHead(current);

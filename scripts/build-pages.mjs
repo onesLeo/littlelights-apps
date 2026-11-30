@@ -44,7 +44,7 @@ await prerender(root, output);
 {
   const studioPage = resolve(output, 'studio', 'index.html');
   let html = await readFile(studioPage, 'utf8');
-  html = await replaceAsync(html, /(href|src)="((?:\.\.\/)?[\w/]+\.(?:css|js))"/g, async (m, attr, ref) => {
+  html = await replaceAsync(html, /(href|src)="((?:\.\.\/)?[\w/-]+\.(?:css|js))"/g, async (m, attr, ref) => {
     const body = await readFile(resolve(root, 'studio', ref));
     return `${attr}="${ref}?v=${createHash('sha256').update(body).digest('hex').slice(0, 10)}"`;
   });

@@ -507,3 +507,32 @@ th.c-views { text-align: right; }
 .pv .pvprint .pg { display: grid; place-items: center; aspect-ratio: 360 / 510; overflow: hidden; border-radius: 3px; background: #fff; box-shadow: 0 1px 2px rgba(42,31,51,.2); }
 .pv .pvprint .pg img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .pv .pvprint .pg i { width: 40%; height: 50%; border: 2px solid #b5a8c8; border-radius: 3px; }
+
+/* ---------- Insights: best time to post (heatmap + first 48 hours) ---------- */
+.tcontrols { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 2px 0 4px; }
+#insTiming .chip { min-height: 36px; }
+#insTiming .iempty b, #insTiming .tsum b { color: var(--ink); }
+.heatwrap { position: relative; overflow-x: auto; max-width: 100%; border-radius: 12px; scrollbar-width: thin; }
+.heatwrap:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.heat { border-collapse: separate; border-spacing: 2px; font-size: 11px; font-variant-numeric: tabular-nums; width: 100%; min-width: 620px; }
+.heat .hh, .heat .hd { color: var(--muted); font-weight: 700; font-size: 11px; padding: 0 2px; text-align: center; }
+.heat .hd { text-align: left; padding-right: 6px; width: 34px; }
+.heat .hc { width: 34px; }
+.hl { height: 28px; min-width: 22px; text-align: center; border-radius: 5px; background: var(--surface-2); color: transparent; }
+td.hl { position: relative; overflow: hidden; }
+.hl1 { background: #e4def5; color: #1d1833; }
+.hl2 { background: #c3b6ec; color: #1d1833; }
+.hl3 { background: #9a86dc; color: #120d2b; }
+.hl4 { background: #5b3fb8; color: #ffffff; }
+.hl5 { background: #34207f; color: #ffffff; font-weight: 700; }
+.heatkey { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); margin: 2px 0 0; }
+.heatkey i { display: inline-block; width: 22px; height: 12px; min-width: 0; height: 12px; border: 1px solid var(--line); }
+.t48h { font-size: 15px; margin: 12px 0 0; }
+.t48 { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 13px; }
+.t48 th, .t48 td { text-align: left; padding: 8px 10px; border-top: 1px solid var(--line); vertical-align: top; }
+.t48 thead th { border-top: 0; color: var(--muted); font-size: 12px; font-weight: 700; }
+.t48 .num { text-align: right; font-variant-numeric: tabular-nums; }
+.t48 th[scope=row] { font-weight: 400; }
+.t48 th[scope=row] small { display: block; color: var(--muted); font-size: 11.5px; text-transform: capitalize; }
+.t48 .soon { display: block; color: var(--muted); font-size: 11.5px; font-weight: 400; }
+@media (max-width: 640px) { .hl { min-width: 20px; height: 26px; } }
