@@ -2,13 +2,11 @@
 //
 //   npm run og            the site default, icons/og-image.jpg
 //   node scripts/render-og.mjs --all
-//                         default + one card per watch reel, devotion, series, the /play page,
-//                         and any Listen story that has no landscape cover. Writes
-//                         media/og/<key>.<hash>.jpg and media/og/manifest.json. Run this when
-//                         posters or titles change; the Cloudflare Pages build only copies
-//                         what is already in the repo (it does not need Playwright).
-//   node scripts/render-og.mjs --play
-//                         add or refresh only the /play card in media/og/ and the manifest.
+//                         default + one card per watch reel, devotion, series, and any Listen
+//                         story that has no landscape cover. Writes media/og/<key>.<hash>.jpg
+//                         and media/og/manifest.json. Run this when posters or titles change;
+//                         the Cloudflare Pages build only copies what is already in the repo
+//                         (it does not need Playwright).
 //
 // A card is a JPEG, 1200x630, aimed under 200 KB and never over 600 KB (WhatsApp's published
 // limit). Art sits in the centre 630x630 so a square crop (Instagram story sticker) still shows
@@ -168,13 +166,13 @@ async function jpegShot(page, max = TARGET_BYTES) {
   return best;
 }
 
-async function renderToBuffer(browser, html, max = TARGET_BYTES) {
+async function renderToBuffer(browser, html) {
   const page = await browser.newPage({ viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor: 1 });
   await page.setContent(html, { waitUntil: 'load' });
   await page.evaluate(() => Promise.all([document.fonts.ready, Promise.all([...document.images].map((img) => img.complete ? null : new Promise((res) => { img.onload = img.onerror = res; })))]));
   // A short beat so remote posters finish painting.
   await new Promise((r) => setTimeout(r, 50));
-  const buf = await jpegShot(page, max);
+  const buf = await jpegShot(page);
   await page.close();
   return buf;
 }
@@ -229,56 +227,6 @@ function localOrRemote(src, fileRoot = root) {
   const mime = /\.png$/i.test(file) ? 'image/png' : /\.webp$/i.test(file) ? 'image/webp' : 'image/jpeg';
   return `data:${mime};base64,${data.toString('base64')}`;
 }
-
-
-// Play page: the official /play hero illustration (hills, sun, path, lamp, sheep)
-// plus the page's own title and subtitle, word for word. Target under 90 KB.
-const PLAY_TITLE = 'Little Light: Bible Stories';
-const PLAY_SUB = 'A free, gentle Bible adventure for ages 5–8';
-const PLAY_ALT = 'Little Light: Bible Stories — a free, gentle Bible adventure for ages 5–8';
-const PLAY_MAX = 90 * 1024;
-
-const PLAY_HERO = `<svg viewBox="0 0 320 190" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <rect width="320" height="190" fill="#8fd0a0"/>
-  <g fill="#fffdf5">
-    <g transform="translate(18,18) scale(.55)" opacity=".95">
-      <circle cx="30" cy="34" r="17"/><circle cx="54" cy="24" r="22"/><circle cx="80" cy="31" r="18"/><circle cx="98" cy="38" r="12"/>
-      <rect x="18" y="34" width="88" height="17" rx="8.5"/>
-    </g>
-    <g transform="translate(200,28) scale(.38)" opacity=".7">
-      <circle cx="30" cy="34" r="17"/><circle cx="54" cy="24" r="22"/><circle cx="80" cy="31" r="18"/><circle cx="98" cy="38" r="12"/>
-      <rect x="18" y="34" width="88" height="17" rx="8.5"/>
-    </g>
-  </g>
-  <circle cx="250" cy="48" r="24" fill="#fff3c4"/>
-  <path d="M0 120 Q80 70 170 110 T320 95 V190 H0Z" fill="#69ba7e"/>
-  <path d="M0 150 Q100 115 210 140 T320 135 V190 H0Z" fill="#3f8a55"/>
-  <path d="M150 190 Q170 160 150 140 Q135 125 160 110" fill="none" stroke="#fbf3dd" stroke-width="8" stroke-linecap="round" opacity=".7"/>
-  <circle cx="160" cy="104" r="8" fill="#fff6d1"/>
-  <ellipse cx="80" cy="132" rx="14" ry="9" fill="#fff"/><circle cx="92" cy="127" r="5" fill="#fff"/>
-</svg>`;
-
-function playBody() {
-  return `
-  <div class="stars"></div>
-  <div class="centre">
-    <p class="title">${esc(PLAY_TITLE)}</p>
-    <div class="art">${PLAY_HERO}</div>
-    <p class="sub">${esc(PLAY_SUB)}</p>
-    <div class="wm wm-sm">${wordmark}</div>
-  </div>
-  <div class="url">littlesaltandlight.com</div>`;
-}
-
-const PLAY_CSS = `
-  .centre { position: absolute; left: 285px; top: 0; width: 630px; height: 630px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 16px; padding: 36px 28px 56px; box-sizing: border-box; }
-  .title { margin: 0; font-weight: 800; font-size: 42px; line-height: 1.12; letter-spacing: -.015em; color: #f6eedc; max-width: 580px; }
-  .art { width: 580px; flex: 0 0 auto; border-radius: 28px 36px 22px 40px / 36px 22px 40px 26px; overflow: hidden; box-shadow: 0 18px 40px rgba(0,0,0,.35); line-height: 0; }
-  .art svg { display: block; width: 100%; height: auto; }
-  .sub { margin: 0; font-family: N, serif; font-style: italic; font-size: 24px; line-height: 1.3; color: #d9d1ee; max-width: 560px; }
-  .wm-sm, .wm-sm .wm { font-size: 40px; }
-  .url { position: absolute; left: 0; right: 0; bottom: 28px; text-align: center; font-weight: 600; font-size: 18px; color: #bdb6d6; letter-spacing: .02em; }
-`;
 
 export async function generateShareCards(fileRoot = root, { log = console.log, fetchImpl = fetch } = {}) {
   const outDir = resolve(fileRoot, 'media', 'og');
@@ -351,9 +299,6 @@ export async function generateShareCards(fileRoot = root, { log = console.log, f
     await add(key, 'read-' + d.slug, buf, d.title);
   }
 
-  const playBuf = await renderToBuffer(browser, pageHtml(playBody(), PLAY_CSS), PLAY_MAX);
-  await add('page:play', 'play', playBuf, PLAY_ALT);
-
   await browser.close();
 
   // Drop older hashed cards this run did not rewrite, so the folder does not grow without bound.
@@ -380,37 +325,9 @@ function hexToRgba(hex, a) {
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
 }
 
-export async function generatePlayCard(fileRoot = root, { log = console.log } = {}) {
-  const outDir = resolve(fileRoot, 'media', 'og');
-  await mkdir(outDir, { recursive: true });
-  const manifestPath = resolve(outDir, 'manifest.json');
-  let manifest = { default: '/icons/og-image.jpg', generatedAt: new Date().toISOString(), cards: {} };
-  try {
-    manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
-    if (!manifest.cards) manifest.cards = {};
-  } catch { /* first card in an empty folder */ }
-  const prev = manifest.cards['page:play'];
-  const browser = await chromium.launch();
-  const buf = await renderToBuffer(browser, pageHtml(playBody(), PLAY_CSS), PLAY_MAX);
-  await browser.close();
-  const file = await writeHashed(outDir, 'play', buf);
-  manifest.cards['page:play'] = { path: '/media/og/' + file.name, width: WIDTH, height: HEIGHT, type: 'image/jpeg', alt: PLAY_ALT };
-  manifest.generatedAt = new Date().toISOString();
-  if (prev && prev.path) {
-    const oldName = prev.path.split('/').pop();
-    if (oldName && oldName !== file.name) {
-      try { await rm(resolve(outDir, oldName)); } catch { /* already gone */ }
-    }
-  }
-  await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
-  log(`page:play: ${file.name} (${file.bytes} bytes)`);
-  return { file, bytes: file.bytes, path: '/media/og/' + file.name };
-}
-
 const isMain = process.argv[1] && import.meta.url === (await import('node:url')).pathToFileURL(process.argv[1]).href;
 if (isMain) {
   if (process.argv.includes('--all')) await generateShareCards(root);
-  else if (process.argv.includes('--play')) await generatePlayCard(root);
   else {
     const { chromium: cr } = await import('playwright');
     const browser = await cr.launch();
