@@ -1,6 +1,7 @@
 // Wordmark contrast: every visible header wordmark ("Salt and" and both ends of the "Light" gradient) is measured
 // against the pixels actually behind it, in day and night, at phone and computer sizes.
 // Run: node tests/wmcontrast.mjs [--shots]   (WCAG AA: 4.5:1; the Today phone row is large display text, 3:1)
+import '../tests/support/no-live-db.mjs';
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { serve } from '../scripts/serve.mjs';

@@ -1,5 +1,6 @@
 // Smoke test: loads the app at phone and computer sizes and checks the main journeys.
 // Run: npm test   (screenshots go to test-results/)
+import '../tests/support/no-live-db.mjs';
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { serve } from '../scripts/serve.mjs';

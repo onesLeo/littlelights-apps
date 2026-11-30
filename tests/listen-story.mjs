@@ -1,6 +1,7 @@
 // Bedtime story page (/listen/<slug>): built with its own head and the full text in the HTML, listed in
 // the sitemap, opened by the app, no tracking requests of its own, and readable in day and night mode.
 // Run: npm test   (builds dist/ first, from js/content.js only)
+import '../tests/support/no-live-db.mjs';
 import { chromium } from 'playwright';
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';

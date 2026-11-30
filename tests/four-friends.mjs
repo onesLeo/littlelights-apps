@@ -8,6 +8,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import vm from 'node:vm';
 import { execFileSync } from 'node:child_process';
+import '../tests/support/no-live-db.mjs';
 import { chromium } from 'playwright';
 import { siteContent, pageList, sitemapXml } from '../scripts/prerender.mjs';
 import { postPage } from '../lib/edge.mjs';

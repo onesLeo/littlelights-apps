@@ -2,6 +2,7 @@
 // are replaced by their copy once it is published, never shown twice, and the buttons written in
 // index.html still point at the right item. Supabase is faked, so the real database is never used.
 // Run: npm test
+import '../tests/support/no-live-db.mjs';
 import { chromium } from 'playwright';
 import { serve } from '../scripts/serve.mjs';
 

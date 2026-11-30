@@ -1433,14 +1433,27 @@
     try { if (/^\/studio(\/|$)/.test(location.pathname)) return true; } catch (e) {}
     return false;
   }
+  // Only a real visitor on the real site may write to the live counters. A browser driven by a script (navigator.webdriver:
+  // tests, screenshots, crawlers like Playwright or Puppeteer) never counts on the live site, and the direct-to-database
+  // fallback exists only on the live site. On any other address (localhost, previews, a test server) a count can only go to
+  // the same-origin /api/stat, which itself ignores every host except the live one, so a local run can't reach the live database.
+  var LIVE_HOST = /^(www\.)?littlesaltandlight\.com$/;
+  function countPolicy(host, automated) {
+    var live = LIVE_HOST.test(String(host || ''));
+    return { stat: !(live && automated), direct: live && !automated };
+  }
+  window.LL_countPolicy = countPolicy;
   function countEvent(kind, slug, ev, opts) {
     var cfg = window.LL_CONFIG || {}, k = slugKey(slug);
     if (!k || !cfg.supabaseUrl || !cfg.supabaseAnonKey || countOff()) return;
+    var pol = countPolicy(location.hostname, navigator.webdriver === true);
+    if (!pol.stat) return;
     var id = kind + ':' + k + '|' + ev;
     if (!(opts && opts.repeat) && counted[id]) return;
     counted[id] = 1;
     var payload = { p_post_id: kind + ':' + k, p_event: ev };
     var rpc = function () {
+      if (!pol.direct) return;
       try {
         fetch(cfg.supabaseUrl + '/rest/v1/rpc/increment_post_stat', {
           method: 'POST', keepalive: location.hostname === 'littlesaltandlight.com', credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store',

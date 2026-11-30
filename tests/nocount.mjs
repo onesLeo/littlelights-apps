@@ -3,6 +3,7 @@
 // Also: every built page (prerendered, 404, the shell the /listen, /read, /watch functions use) loads
 // js/analytics.js before anything else, the Studio doesn't, and the Studio CSP blocks the beacon.
 // The beacon is faked; nothing is sent to Cloudflare. Run: npm test
+import '../tests/support/no-live-db.mjs';
 import { chromium } from 'playwright';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';

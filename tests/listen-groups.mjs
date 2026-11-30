@@ -6,6 +6,7 @@
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { execFileSync } from 'node:child_process';
+import '../tests/support/no-live-db.mjs';
 import { chromium } from 'playwright';
 import { SEO } from '../lib/head.mjs';
 import { serve } from '../scripts/serve.mjs';

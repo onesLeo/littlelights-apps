@@ -3,6 +3,7 @@
 // request to another site. The database is faked (at the real address, so the policy is tested as
 // it is live), so the real database is never used.
 // Run: npm test
+import '../tests/support/no-live-db.mjs';
 import { chromium } from 'playwright';
 import { readFileSync } from 'node:fs';
 import { serve } from '../scripts/serve.mjs';

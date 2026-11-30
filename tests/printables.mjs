@@ -6,6 +6,7 @@
 //  - /api/upload accepts PDFs; /api/insights shapes download counts,
 //  - the built pages: Today shows tonight's story, the Jonah page lists its printables, the files exist.
 // Run: npm test   (builds dist/ first, from js/content.js only)
+import '../tests/support/no-live-db.mjs';
 import { chromium } from 'playwright';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, existsSync, mkdirSync } from 'node:fs';

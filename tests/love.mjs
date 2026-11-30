@@ -1,4 +1,5 @@
 // Love, Share, bedtime-story play counts, the don't-count-me switch, and the Today footer staying at the end of the feed.
+import '../tests/support/no-live-db.mjs';
 import { chromium } from 'playwright';
 import { serve } from '../scripts/serve.mjs';
 

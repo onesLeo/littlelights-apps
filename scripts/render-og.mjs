@@ -11,6 +11,7 @@
 // A card is a JPEG, 1200x630, aimed under 200 KB and never over 600 KB (WhatsApp's published
 // limit). Art sits in the centre 630x630 so a square crop (Instagram story sticker) still shows
 // the picture. Titles are copied word for word.
+import '../tests/support/no-live-db.mjs';
 import { chromium } from 'playwright';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';

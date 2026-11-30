@@ -3,6 +3,7 @@
 // the close button, and the choice lasts for the session across reels. The bottom overlay on
 // video reels is compact (title + "more", caption hidden) so text burned into the video stays visible.
 // Run: npm test
+import '../tests/support/no-live-db.mjs';
 import { chromium } from 'playwright';
 import { serve } from '../scripts/serve.mjs';
 

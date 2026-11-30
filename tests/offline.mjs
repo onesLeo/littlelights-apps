@@ -1,6 +1,7 @@
 // Offline test: Studio posts from Supabase are kept on the device and shown when the
 // database can't be reached or is slow. Supabase is faked, so the real database is never used.
 // Run: npm test
+import '../tests/support/no-live-db.mjs';
 import { chromium } from 'playwright';
 import { serve } from '../scripts/serve.mjs';
 
