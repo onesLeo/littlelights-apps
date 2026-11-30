@@ -1,6 +1,6 @@
 {
   "default": "/icons/og-image.jpg",
-  "generatedAt": "2026-11-30T04:32:07.103Z",
+  "generatedAt": "2026-11-30T05:57:33.143Z",
   "cards": {
     "watch:the-morning-rush": {
       "path": "/media/og/watch-the-morning-rush.b5de4c4d.jpg",
@@ -155,6 +155,13 @@
       "height": 630,
       "type": "image/jpeg",
       "alt": "Keep building"
+    },
+    "page:play": {
+      "path": "/media/og/play.e557b642.jpg",
+      "width": 1200,
+      "height": 630,
+      "type": "image/jpeg",
+      "alt": "Little Light: Bible Stories — a free, gentle Bible adventure for ages 5–8"
     }
   }
 }

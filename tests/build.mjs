@@ -201,7 +201,10 @@ check(existsSync(join(root, 'functions', 'read', '[slug].js')) && existsSync(joi
   check(brave.ogImage.includes('/media/og/read-brave') && brave.ogType === 'article', '/read/brave: generated title card');
   const home = head(page('index.html'));
   const play = head(page('play.html'));
-  check(home.ogImage.endsWith('/icons/og-image.jpg') && play.ogImage.endsWith('/icons/og-image.jpg'), 'home and /play use the site default jpeg');
+  check(home.ogImage.endsWith('/icons/og-image.jpg'), 'home uses the site default jpeg');
+  check(/\/media\/og\/play\.[a-f0-9]+\.jpg$/.test(play.ogImage), '/play uses the dedicated Little Light: Bible Stories card');
+  const playHtml = page('play.html');
+  check(/property="og:image:width" content="1200"/.test(playHtml) && /property="og:image:height" content="630"/.test(playHtml) && /property="og:image:type" content="image\/jpeg"/.test(playHtml), '/play card is a 1200x630 jpeg');
 }
 console.log(failures ? `\n${failures} build check(s) failed` : '\nAll build checks passed');
 process.exit(failures ? 1 : 0);
