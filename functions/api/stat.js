@@ -4,6 +4,8 @@
 // writing an IP or any other visitor data to the database. The cap lives in the Cache API for
 // one hour, then disappears. Previews and any host other than littlesaltandlight.com are
 // accepted (204) but not counted, so a preview never changes the live totals.
+// Best time to post: the same call also adds 1 to an hourly bucket (post, UTC day, UTC hour, two-letter country
+// from Cloudflare, event) through the three-argument increment_post_stat. No IP, cookie or id is stored.
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../lib/edge.mjs';
 
 const POST_RE = /^(reel|audio|devotion|verse|story|action):[a-z0-9-]{1,80}$/;
@@ -19,6 +21,21 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {
 function allowedHost(host) {
   return host === 'littlesaltandlight.com' || host === 'localhost' || host === '127.0.0.1';
 }
+
+// Two-letter country code Cloudflare worked out for the connection ('XX' when unknown, Tor, or anything odd).
+export function countryOf(request) {
+  const c = String((request.cf && request.cf.country) || request.headers.get('CF-IPCountry') || '').toUpperCase();
+  return /^[A-Z]{2}$/.test(c) && c !== 'XX' && c !== 'T1' ? c : 'XX';
+}
+
+// After a 404 from the three-argument function, wait a few minutes before trying it again.
+let hourlyRetryAt = 0;
+export function resetHourlyRetry() { hourlyRetryAt = 0; }
+const rpc = (name, args) => fetch(SUPABASE_URL + '/rest/v1/rpc/' + name, {
+  method: 'POST',
+  headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+  body: JSON.stringify(args)
+});
 
 async function hourKey(ip, postId, event, hour) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(ip || '') + '|' + hour + '|' + postId + '|' + event));
@@ -54,12 +71,17 @@ export async function onRequestPost(context) {
   // Previews (and any other host) must not change live totals.
   if (!allowedHost(host)) return new Response(null, { status: 204, headers: { 'Cache-Control': 'private, no-store' } });
   if (await overLimit(request, postId, event)) return json({ error: 'Too many' }, 429);
+  const country = countryOf(request);
   try {
-    const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/increment_post_stat', {
-      method: 'POST',
-      headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-      body: JSON.stringify({ p_post_id: postId, p_event: event })
-    });
+    // Hourly bucket + total in one call. If the database update isn't applied yet the function doesn't exist (404):
+    // nothing was recorded, so it is safe to use the older two-argument call (totals only). Any other error
+    // is NOT retried, because the first call may already have been counted.
+    let r = null;
+    if (Date.now() >= hourlyRetryAt) {
+      r = await rpc('increment_post_stat', { p_post_id: postId, p_event: event, p_country: country });
+      if (r.status === 404) { hourlyRetryAt = Date.now() + 5 * 60 * 1000; r = null; }
+    }
+    if (!r) r = await rpc('increment_post_stat', { p_post_id: postId, p_event: event });
     if (!r.ok) return json({ error: 'Not saved' }, r.status === 404 ? 404 : 502);
   } catch {
     return json({ error: 'Not saved' }, 502);
