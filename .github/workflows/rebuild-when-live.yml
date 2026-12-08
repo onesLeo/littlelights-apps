@@ -1,0 +1,41 @@
+name: Rebuild when a post goes live
+
+# A Studio post is visible to visitors the moment its publish time passes, but its prerendered page and sitemap
+# entry only exist after the next build (functions/ covers the gap, see docs/studio.md "Launch-day pages").
+# This job looks every 15 minutes and calls the same Cloudflare Pages deploy hook as the daily rebuild, but only
+# when a post became live after the last build (scripts/rebuild-if-needed.mjs). Most runs do nothing.
+#
+# GitHub starts scheduled jobs late and sometimes skips one, so there are many chances per hour rather than one cron
+# near 19:00 WITA. Minutes avoid :00 and :30, where GitHub is busiest. Uses the existing CF_PAGES_DEPLOY_HOOK
+# secret: no new secret. The daily rebuild (daily-rebuild.yml) stays as the backstop.
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Only say what would happen (do not call the deploy hook)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rebuild-when-live
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Rebuild if a post went live since the last build
+        env:
+          HOOK: ${{ secrets.CF_PAGES_DEPLOY_HOOK }}
+          DRY: ${{ inputs.dry_run }}
+        run: |
+          if [ "$DRY" = "true" ]; then node scripts/rebuild-if-needed.mjs --dry-run; else node scripts/rebuild-if-needed.mjs; fi
