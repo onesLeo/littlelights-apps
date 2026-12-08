@@ -312,17 +312,21 @@ function wordmark(id) { return '<span class="wm" role="img" aria-label="Salt and
   var PAGE_SIZE = 20;
   var STATUSES = [['published', 'Published'], ['scheduled', 'Scheduled'], ['draft', 'Drafts']];
   var SORTS = { date: 'Date', title: 'Title', type: 'Type', status: 'Status', views: 'Views' };
-  function postPath(p) { return p.type === 'devotion' ? '/read/' + p.slug : p.type === 'reel' ? '/watch/' + p.slug : ''; }
+  // Where a post's own page lives, so its page views can be found in the Cloudflare numbers. Stories (/listen/<slug>) were
+  // missing here, so a bedtime story's Views showed only its plays and never its page views. Audio and verses have no page of their own.
+  function postPath(p) { return p.type === 'devotion' ? '/read/' + p.slug : p.type === 'reel' ? '/watch/' + p.slug : p.type === 'story' ? '/listen/' + p.slug : ''; }
   // Page views (from Insights, last 30 days) plus plays, when Insights is available. null = not known.
-  function viewsOf(p) {
-    var I = state.postInsights;
+  // A story counts its page views and its plays (the same sum Insights uses to rank posts); posts with no page count plays only.
+  function postViews(I, p) {
     if (!I || I.error && I.connected === undefined) return null;
     var n = 0, path = postPath(p), known = false;
     (I.pages || []).forEach(function (pg) { if (path && pg.path.replace(/\/$/, '') === path) { n += pg.views || 0; known = true; } });
     var pl = (I.plays || {})[p.type + ':' + p.slug];
-    if (pl && !path) { n += pl.started || 0; known = true; }
+    if (pl && (!path || p.type === 'story')) { n += pl.started || 0; known = true; }
     return known || I.connected ? n : null;
   }
+  window.LL_postViews = postViews;
+  function viewsOf(p) { return postViews(state.postInsights, p); }
   function filteredPosts() {
     var q = (state.q || '').trim().toLowerCase(), f = state.filter || 'all', sf = state.statusFilter || 'all';
     var list = state.posts.filter(function (p) {
