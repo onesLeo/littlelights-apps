@@ -248,7 +248,7 @@ for (const [label, opts, init] of [['reduced motion', { ...phone, reducedMotion:
     await context.close();
   }
 }
-check(/const VERSION = 'll-v120'/.test(readFileSync(new URL('../sw.js', import.meta.url), 'utf8')), 'service worker cache bumped to ll-v120');
+check(/const VERSION = 'll-v123'/.test(readFileSync(new URL('../sw.js', import.meta.url), 'utf8')), 'service worker cache bumped to ll-v123');
 await browser.close(); server.close();
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll video playback checks passed');
 process.exit(failures ? 1 : 0);
