@@ -160,6 +160,25 @@ Setup (once):
 If the secret is missing, the workflow skips with a warning instead of failing. Treat the hook URL like a password: anyone who has it can start builds.
 
 
+## Launch-day pages
+
+A Studio post is visible to visitors from its publish time (the database allows it and the app loads it). Its own
+prerendered page and sitemap entry only exist after the next build, so three things keep the gap harmless:
+
+1. **The fallback.** `functions/listen/[slug].js`, `functions/watch/[slug].js` and `functions/read/[slug].js` (via `lib/edge.mjs`)
+   build the page on request when no file exists, only for a post that is live (`status` published or scheduled and
+   `publish_at` in the past). A future, draft or unknown post is a real 404. A failed database answer is tried once more.
+   The 404 carries an `X-LL-Fallback` header: `not-live` (not published yet or no such post), `bad-address`, or `error: ...`
+   (something failed). A page made by the function carries `X-LL-Page: function`. No visitor data is in either header.
+2. **Rebuild when a post goes live.** `.github/workflows/rebuild-when-live.yml` runs every 15 minutes (`scripts/rebuild-if-needed.mjs`).
+   The build writes `/build-info.json` (the time it read the posts). The job reads it from the live site, asks the database
+   (public, read-only) for posts that went live after that time, and only then calls the Pages deploy hook (the same
+   `CF_PAGES_DEPLOY_HOOK` secret as the daily rebuild). Most runs do nothing. GitHub starts scheduled jobs late and sometimes skips
+   one, hence many chances per hour instead of one cron at 19:00 WITA. Run it by hand from Actions with *dry run* to see what it would do.
+3. **The daily rebuild** (above) stays as the backstop.
+
+Check a launch by hand: `curl -sI https://littlesaltandlight.com/listen/<slug>` should be 200 from the publish minute on; before that it is 404 with `X-LL-Fallback: not-live`.
+
 ## Not counting the team (Cloudflare Web Analytics)
 
 Visitor numbers in **Insights** come from Cloudflare Web Analytics (cookie-free). The site loads the beacon itself, from `js/analytics.js`, which every public page runs first (index.html, so also the prerendered pages and the `/listen`, `/read` and `/watch` functions, and 404.html). No other tracking is added.

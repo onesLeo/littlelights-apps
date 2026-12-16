@@ -41,7 +41,7 @@ export async function fetchPublished(cfg, fetchImpl = fetch, timeoutMs = 10000) 
     ]);
     const settings = {};
     for (const r of rows) settings[r.key] = r.value;
-    return { posts, settings, ok: true };
+    return { posts, settings, ok: true, at: now };
   } catch (err) {
     return { posts: [], settings: {}, ok: false, why: err.message };
   }
@@ -191,6 +191,10 @@ export async function prerender(root, output, { fetchImpl = fetch, log = console
     await writeFile(file, renderPage(template, page));
   }
   await writeFile(resolve(output, 'sitemap.xml'), sitemapXml(pages, await contentDate(root)));
+  // /build-info.json: when the posts in this build were read (null when the Studio posts could not be read). The
+  // "rebuild when a post goes live" job (scripts/rebuild-if-needed.mjs) compares it with the posts' publish times.
+  // A time and two counts only: nothing about any visitor.
+  await writeFile(resolve(output, 'build-info.json'), JSON.stringify({ builtAt: data.ok ? data.at : null, studio: !!data.ok, pages: pages.length }) + '\n');
   log(`prerender: ${pages.length} pages (${site.devotions.length} devotions, ${site.reels.length} videos, ${site.series.length} series, ${site.episodes.length} audio)${data.ok ? ', Studio posts included' : ''}.`);
   return { pages, site, studio: data.ok };
 }
