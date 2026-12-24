@@ -854,7 +854,8 @@ function wordmark(id) { return '<span class="wm" role="img" aria-label="Salt and
     if (p) return p.title;
     var C = window.LL_CONTENT || {}, list = kind === 'devotion' ? C.devotions : kind === 'reel' ? C.reels : kind === 'audio' ? C.episodes : kind === 'story' ? (C.bedtimeStories || []) : [];
     var b = (list || []).filter(function (x) { return (x.slug || S.slugify(x.title || '')) === slug; })[0];
-    var names = { join: 'Join testers', 'google-play': 'Google Play', instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', install: 'Install the app' };
+    var names = { join: 'Join testers', 'google-play': 'Google Play', instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', install: 'Install the app',
+      'from-ig': 'Came from the Instagram bio', 'from-ig-story': 'Came from an Instagram Story', 'from-ig-personal': 'Came from the personal Instagram', 'from-fb': 'Came from a Facebook post', 'from-tt': 'Came from TikTok', 'from-yt': 'Came from YouTube', 'from-pin': 'Came from a Pinterest pin', 'from-pod': 'Came from the podcast', 'from-mail': 'Came from the newsletter', 'from-wa': 'Came from WhatsApp' };
     if (!b && kind === 'action') return names[slug] || slug;
     return b ? b.title : slug;
   }
@@ -1095,7 +1096,7 @@ function wordmark(id) { return '<span class="wm" role="img" aria-label="Salt and
     });
     if (saves) items.push({ name: 'Saves', n: saves });
     items.sort(function (a, b) { return b.n - a.n; });
-    var h = '<section class="ipanel" id="insTaps"><h3>Taps</h3><p class="ihint">Join testers, social links, Save and Install, in these ' + days + ' days. Anonymous counts only.</p>';
+    var h = '<section class="ipanel" id="insTaps"><h3>Taps</h3><p class="ihint">Join, social links, Save, Install, and visits from links we shared (?src=), in these ' + days + ' days. Anonymous counts only.</p>';
     if (!items.length) return h + '<p class="iempty">No taps counted in these ' + days + ' days yet.</p></section>';
     var max = items[0].n || 1;
     return h + '<ol class="toplist">' + items.map(function (x, i) {

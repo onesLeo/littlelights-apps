@@ -109,7 +109,7 @@ export function pageList(site) {
     const meta = SEO.meta('page', tab);
     // Screens that are switched off or "coming soon" still answer (old links), but stay out of search.
     const page = { tab, meta, file: fileFor(meta.path), noindex: !on(tab), episodes: site.episodes, reels: site.reels.filter((r) => !r.series), devotions: site.devotions };
-    if (tab === 'watch') Object.assign(page, watchHero(site));
+    if (tab === 'watch') Object.assign(page, watchHero(site), { allReels: site.reels });
     if (tab === 'listen' || tab === 'today') page.stories = site.stories;
     if (tab === 'listen') page.oneEpisode = site.episodes.length === 1;
     pages.push(page);
