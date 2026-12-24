@@ -260,20 +260,27 @@
   }
 
   // ---------- Today: tonight's bedtime story ----------
-  // The newest live story (Studio stories carry their publish date; built-in ones without a date count as oldest,
-  // so the newest Studio story wins once it is live). Written into the Today page at build time (lib/head.mjs) and
-  // redrawn by js/app.js when the Studio stories arrive.
-  function tonightStory(list) {
+  // The newest live story for its first week. After that a different story each day (Singapore time), so Today never
+  // looks forgotten between new stories. Advent stories only take part from 1 to 25 December. Written into the Today
+  // page at build time (lib/head.mjs) and redrawn by js/app.js when the Studio stories arrive. `now` is for tests.
+  var NEW_FOR = 7 * 864e5, ADVENT = /24 nights to bethlehem/i;
+  function tonightStory(list, now) {
+    var t0 = now || Date.now(), sg = new Date(t0 + 8 * 36e5);
+    var advent = sg.getUTCMonth() === 11 && sg.getUTCDate() <= 25;
+    var live = (list || []).filter(function (x) { return x && x.slug && !x.placeholder; });
     var best = null, bt = -1;
-    (list || []).forEach(function (x, i) {
-      if (!x || !x.slug || x.placeholder) return;
+    live.forEach(function (x) {
       var t = Date.parse(x.date || '') || 0;
       if (t > bt || (t === bt && best && (x.episode || 0) > (best.episode || 0))) { best = x; bt = t; }
     });
-    return best;
+    if (!best || t0 - bt < NEW_FOR) return best;
+    var pool = live.filter(function (x) { return advent || !ADVENT.test(x.series || ''); });
+    if (!pool.length) pool = live;
+    pool = pool.slice().sort(function (a, b) { return a.slug < b.slug ? -1 : 1; });
+    return pool[Math.floor((t0 + 8 * 36e5) / 864e5) % pool.length];
   }
-  function tonightHtml(list) {
-    var x = tonightStory(list);
+  function tonightHtml(list, now) {
+    var x = tonightStory(list, now);
     if (!x) return '';
     var m = Math.round((x.dur || 0) / 60);
     return '<div class="p-ton-x"><div class="p-kicker">Tonight\u2019s bedtime story</div>' +

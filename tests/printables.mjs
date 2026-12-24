@@ -41,8 +41,18 @@ check(card.includes('<picture><source type="image/webp" srcset="/media/printable
   check(pdfs.length >= 8 && !missing.length, 'every PDF in media/printables has its page picture (.jpg and a smaller .webp copy)' + (missing.length ? ': missing ' + missing.join(', ') : ''));
 }
 check(SEO.dlKey(jonahFiles[0]) === 'jonah-colouring-page' && dlKey(jonahFiles[0]) === 'jonah-colouring-page' && dlKey('stories/a-b.pdf') === 'a-b', 'count key drops folder, fingerprint and .pdf (app and /dl/ agree)');
-const t = SEO.tonightHtml([{ slug: 'old', title: 'Old', series: 'S', episode: 1, dur: 240 }, { slug: 'new-one', title: 'New One', series: 'Goodnight Little Light', episode: 2, dur: 409, narrator: 'Mr. Ginting', date: '2026-11-11T00:00:00+08:00' }]);
+const t = SEO.tonightHtml([{ slug: 'old', title: 'Old', series: 'S', episode: 1, dur: 240 }, { slug: 'new-one', title: 'New One', series: 'Goodnight Little Light', episode: 2, dur: 409, narrator: 'Mr. Ginting', date: '2026-11-11T00:00:00+08:00' }], Date.parse('2026-11-13T20:00:00+08:00'));
 check(t.includes('href="/listen/new-one"') && t.includes('New One') && t.includes('Goodnight Little Light #2 · 7 min · read by Mr. Ginting'), 'Tonight picks the newest dated story, with series, length and narrator');
+{
+  const day = (d) => Date.parse(d + 'T20:00:00+08:00');
+  const list = [{ slug: 'jonah', series: 'Bedtime Bible Stories' }, { slug: 'pip', series: 'Goodnight Little Light', date: '2026-11-11T00:00:00+08:00' },
+    { slug: 'mary', series: '24 Nights to Bethlehem', episode: 7, date: '2026-12-07T19:00:00+08:00' }];
+  const on = (d) => SEO.tonightStory(list, day(d)).slug;
+  check(on('2026-12-08') === 'mary', 'Tonight: a new story keeps the card for its first week');
+  check(new Set(['2027-01-04', '2027-01-05'].map(on)).size === 2, 'Tonight: after that, another story the next day');
+  check(!['2027-01-04', '2027-01-05', '2027-01-06', '2026-12-26'].map(on).includes('mary'), 'Tonight: Advent stories rest outside 1 to 25 December');
+  check(['2026-12-21', '2026-12-22', '2026-12-23'].map(on).includes('mary'), 'Tonight: Advent stories take part in December');
+}
 check(SEO.tonightHtml([]) === '' && SEO.tonightStory([{ slug: 'a', placeholder: true }]) === null, 'no story (or only a placeholder): no Tonight card');
 
 // ---------- store.js and head.mjs agree ----------
