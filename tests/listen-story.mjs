@@ -45,7 +45,7 @@ check(['Who trusted God?', 'How did God help?', 'How can we be like that tomorro
 }
 check(/<audio controls[^>]+src="https:\/\/media\.littlesaltandlight\.com\/audio\/jonah-and-the-whale\.[0-9a-f]{8}\.mp3(\?v=\d+)?"/.test(raw), 'an <audio> player with the narration on R2 (content-hashed name)');
 check(!raw.includes('data-placeholder-audio') && !raw.includes('PLACEHOLDER AUDIO'), 'no placeholder-audio note now the narration is real');
-check(raw.includes('href="https://play.google.com/store/apps/details?id=com.littlesaltandlight.littlelight"') && raw.includes('Next story') && raw.includes('alt="Get it on Google Play"') && !raw.includes('href="/join"') && !/coming to Android/i.test(raw), 'Next story and Get it on Google Play cards');
+check(raw.includes('href="https://play.google.com/store/apps/details?id=com.littlesaltandlight.littlelight"') && raw.includes('Next story') && raw.includes('alt="Get it on Google Play"') && (raw.match(/href="\/join"/g) || []).length === 1 && /sc-news[\s\S]{0,400}href="\/join"/.test(raw) && !/coming to Android/i.test(raw), 'Next story and Get it on Google Play cards; the only /join link is the newsletter card');
 check((raw.match(/<h1[\s>]/g) || []).length === 1, 'exactly one <h1>');
 check(!/<script[^>]+src="https?:/.test(raw), 'no third-party scripts in the page (Cloudflare Web Analytics is added by Cloudflare)');
 const sitemap = await readFile(new URL('../dist/sitemap.xml', import.meta.url), 'utf8');
