@@ -127,7 +127,7 @@ async function openApp(viewport, sw = true, versesOn = true) {
     dotHidden: !!(a.querySelector('.p-live-dot') && a.querySelector('.p-live-dot').getAttribute('aria-hidden') === 'true'),
   })));
   check(liveLinks.length === 2 && liveLinks.every((l) => l.href === playBadge && l.target === '_blank' && l.rel === 'noopener' && l.label === 'Little Light: Bible Stories is now on Google Play' && l.text.includes('LIVE') && l.text.includes('Little Light: Bible Stories is now on Google Play') && l.dotHidden), 'copy: two home live announcements (welcome + first Today slide) point at the Play listing in a new tab, with an aria-hidden live dot');
-  check(!(await page.$('#pNewsEmail')) && html.includes('Weekly encouragement for families is on its way. Check back soon.'), 'copy: newsletter form is replaced by a note');
+  check(!(await page.$('#pNewsEmail')) && /sc-news[\s\S]{0,400}<a class="p-btn" href="\/join">Join the list<\/a>/.test(html), 'copy: the newsletter card links to the sign-up form (/join)');
   check(html.includes('>Add Salt and Light to your home screen<'), 'copy: install button label');
   check(!(await page.$('.p-slide.s2 [data-ep], .p-slide [data-sheet="0"] + [data-ep]')), 'copy: Today devotion card has no Listen button');
   check(await page.evaluate(() => window.LL_CONTENT.verses.some((v) => v.ref === 'Proverbs 17:17' && v.text === 'A friend loves at all times; and a brother is born for adversity.')), 'copy: Proverbs 17:17 is the full WEB verse');

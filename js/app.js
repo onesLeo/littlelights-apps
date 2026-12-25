@@ -10,12 +10,20 @@
   function isLongVerse(v) { return String(v && v.text || '').trim().length > 200; }
 
   // ---------- posts from the Studio ----------
-  // Text from the Studio is escaped; **bold**, _italic_ and "> quote" lines are the only formatting.
+  // Text from the Studio is escaped; **bold**, _italic_, "> quote" and "## heading" lines, and links to this
+  // site's own pages ([words](/listen/...) or the full https://littlesaltandlight.com/... address), are the only
+  // formatting. Links to any other site stay plain text. Same rules as mdToHtml in lib/head.mjs.
+  function ownLinks(html) {
+    return html.replace(/\[([^\][]{1,120})\]\((?:https:\/\/littlesaltandlight\.com)?(\/(?!\/)[a-z0-9/-]*)\)/g, '<a href="$2">$1</a>')
+      .replace(/(^|[\s(>])https:\/\/littlesaltandlight\.com(\/(?!\/)[a-z0-9/-]+)/g, '$1<a href="$2">littlesaltandlight.com$2</a>');
+  }
   function mdToHtml(text) {
     return String(text || '').trim().split(/\n\s*\n/).filter(Boolean).map(function (block) {
+      var h = /^##\s+([^\n]+)$/.exec(block.trim());
+      if (h) return '<h2>' + esc(h[1]) + '</h2>';
       var quote = /^>\s?/.test(block);
-      var html = esc(block.replace(/^>\s?/gm, ''))
-        .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|\W)_(.+?)_(?=\W|$)/g, '$1<i>$2</i>').replace(/\n/g, '<br>');
+      var html = ownLinks(esc(block.replace(/^>\s?/gm, ''))
+        .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|\W)_(.+?)_(?=\W|$)/g, '$1<i>$2</i>').replace(/\n/g, '<br>'));
       return quote ? '<blockquote>' + html + '</blockquote>' : '<p>' + html + '</p>';
     }).join('');
   }
@@ -1475,6 +1483,14 @@
     } catch (x) { rpc(); }
   }
   window.LL_countEvent = countEvent;
+  // Links we share end in ?src=<where> (growth playbook 4.2). Adds 1 to "action:from-<where>" for that arrival, the same
+  // anonymous daily number as the other taps: only the words in this list count, and nothing about the visitor is kept.
+  var SRC = ['ig', 'ig-story', 'ig-personal', 'fb', 'tt', 'yt', 'pin', 'pod', 'mail', 'wa'];
+  (function countSource() {
+    var src = '';
+    try { src = String(new URLSearchParams(location.search).get('src') || '').toLowerCase(); } catch (e) {}
+    if (SRC.indexOf(src) >= 0) countEvent('action', 'from-' + src, 'click');
+  })();
 
   // Love: one per device per post (localStorage 'll.loved'), toggleable, no login. The public
   // number is the net of anonymous love/unlove increments. Share counts are Insights-only.

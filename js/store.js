@@ -556,7 +556,19 @@
     var all = (builtins || []).filter(function (b) { return !taken[b.slug]; }).concat(studio);
     var live = {};
     all.forEach(function (x) { live[x.slug] = 1; });
-    return all.map(function (x) { return x.next && x.next.slug ? Object.assign({}, x, { next: resolveNext(x.next, live) }) : x; });
+    return all.map(function (x) {
+      if (x.next && x.next.slug) return Object.assign({}, x, { next: resolveNext(x.next, live) });
+      if (x.next && x.next.href && x.next.href !== '/listen') return x;
+      var n = nextInSeries(x, all, !x.next);
+      return n ? Object.assign({}, x, { next: { title: n.title, slug: n.slug, href: '/listen/' + n.slug, when: '' } }) : x;
+    });
+  }
+  // The next live story of the same series by number. With no teaser set at all, the last story leads back to the
+  // first (`wrap`), so every story page leads on to another story.
+  function nextInSeries(x, all, wrap) {
+    var mates = all.filter(function (y) { return y !== x && !y.placeholder && y.series === x.series && y.episode; })
+      .sort(function (a, b) { return a.episode - b.episode; });
+    return mates.filter(function (y) { return y.episode > (x.episode || 0); })[0] || (wrap && mates[0]) || null;
   }
   // 'Next story' teaser that points at a story by slug: linked once that story is live, the day it is due
   // (from `at`, Singapore time, like 'Wed 4 Nov') while it is ahead, otherwise 'Coming soon'.

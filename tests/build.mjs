@@ -28,9 +28,11 @@ function refs(file) {
   const found = [...text.matchAll(/(?:src|href)="([^"#?]+)"|url\((['"]?)([^'")]+)\2\)/g)].map((m) => m[1] || m[3]);
   return found.filter((u) => !/^(https?:|data:|mailto:|#|\/\/)/.test(u)).map((u) => join(dirname(file), u));
 }
+// Short links that _redirects answers (/join) are not files either.
+const shortLinks = existsSync(join(dist, '_redirects')) ? [...readFileSync(join(dist, '_redirects'), 'utf8').matchAll(/^\/(\S+?)\/?\s+\S/gm)].map((m) => m[1]) : [];
 for (const page of ['index.html', 'studio/index.html', 'fonts/fonts.css', 'css/app.css', 'studio/studio.css']) {
   // In-app addresses (/watch) are pages the build writes as watch.html.
-  const missing = refs(page).filter((f) => !existsSync(join(dist, f)) && !existsSync(join(dist, f + '.html')));
+  const missing = refs(page).filter((f) => !existsSync(join(dist, f)) && !existsSync(join(dist, f + '.html')) && !shortLinks.includes(f));
   check(missing.length === 0, `${page}: every linked file is in the build ${missing.join(', ')}`);
 }
 
