@@ -14,8 +14,8 @@
   // site's own pages ([words](/listen/...) or the full https://littlesaltandlight.com/... address), are the only
   // formatting. Links to any other site stay plain text. Same rules as mdToHtml in lib/head.mjs.
   function ownLinks(html) {
-    return html.replace(/\[([^\][]{1,120})\]\((?:https:\/\/littlesaltandlight\.com)?(\/[a-z0-9/-]*)\)/g, '<a href="$2">$1</a>')
-      .replace(/(^|[\s(>])https:\/\/littlesaltandlight\.com(\/[a-z0-9/-]+)/g, '$1<a href="$2">littlesaltandlight.com$2</a>');
+    return html.replace(/\[([^\][]{1,120})\]\((?:https:\/\/littlesaltandlight\.com)?(\/(?!\/)[a-z0-9/-]*)\)/g, '<a href="$2">$1</a>')
+      .replace(/(^|[\s(>])https:\/\/littlesaltandlight\.com(\/(?!\/)[a-z0-9/-]+)/g, '$1<a href="$2">littlesaltandlight.com$2</a>');
   }
   function mdToHtml(text) {
     return String(text || '').trim().split(/\n\s*\n/).filter(Boolean).map(function (block) {
